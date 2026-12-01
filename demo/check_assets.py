@@ -3,12 +3,11 @@
 
 pixi run demo depends on compile, which writes src/styles/doxyYoda.css.
 A bare `doxygen demo/Doxyfile` does not. Fonts are @import rules inside that
-sheet, not files pixi downloads. Print the note once per doxygen process.
+sheet, not files pixi downloads. Print the note when the sheet is missing.
 """
 
 from __future__ import annotations
 
-import os
 import sys
 from pathlib import Path
 
@@ -27,26 +26,15 @@ pixi run serve depends on demo and only starts http.server.
 """
 
 
-def note_once() -> None:
+def note_missing() -> None:
     if CSS.is_file():
         return
-    stamp_dir = ROOT / "demo" / "build"
-    stamp_dir.mkdir(parents=True, exist_ok=True)
-    stamp = stamp_dir / f".asset-note-{os.getppid()}"
-    try:
-        fd = os.open(stamp, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-    except FileExistsError:
-        return
-    try:
-        os.write(fd, b"noted\n")
-    finally:
-        os.close(fd)
     sys.stderr.write(NOTE)
     sys.stderr.flush()
 
 
 def main() -> int:
-    note_once()
+    note_missing()
     if len(sys.argv) > 1:
         data = Path(sys.argv[1]).read_bytes()
     else:

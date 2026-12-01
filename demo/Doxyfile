@@ -91,5 +91,5 @@ INTERACTIVE_SVG        = YES
 QUIET                  = YES
 WARNINGS               = YES
 
-# Pass source through and note a missing theme sheet once per run.
+# Pass source through and note a missing theme sheet.
 INPUT_FILTER           = "python3 demo/check_assets.py"

@@ -106,10 +106,43 @@ function themeFromSearch(search) {
   var parts = text.split("&");
   for (var i = 0; i < parts.length; i++) {
     var pair = parts[i].split("=");
-    var value = pair.length > 1 ? decodeURIComponent(pair.slice(1).join("=")) : "";
+    var value = "";
+    if (pair.length > 1) {
+      try {
+        value = decodeURIComponent(pair.slice(1).join("="));
+      } catch (e) {
+        continue;
+      }
+    }
     if (pair[0] === THEME_QUERY && (value === "dark" || value === "light")) return value;
   }
   return null;
+}
+
+/**
+ * Search after a toggle click. An existing doxyYoda-theme pair is rewritten
+ * so a reload follows the choice. A search with no such pair is unchanged.
+ * @param {string} search
+ * @param {string} theme
+ * @returns {string}
+ */
+function searchAfterToggle(search, theme) {
+  var text = typeof search === "string" ? search : "";
+  if (theme !== "dark" && theme !== "light") return text;
+  var q = text.charAt(0) === "?" ? text.slice(1) : text;
+  if (!q) return text;
+  var parts = q.split("&");
+  var changed = false;
+  for (var i = 0; i < parts.length; i++) {
+    if (parts[i].split("=")[0] !== THEME_QUERY) continue;
+    var next = THEME_QUERY + "=" + theme;
+    if (parts[i] !== next) {
+      parts[i] = next;
+      changed = true;
+    }
+  }
+  if (!changed) return text;
+  return "?" + parts.join("&");
 }
 
 /**
@@ -152,7 +185,8 @@ function classesForTheme(theme) {
 
 /**
  * Same-document link with the theme query set.
- * Returns null for empty, hash-only, mailto, javascript, or another protocol.
+ * Returns null for empty, hash-only, scheme-relative, mailto, javascript,
+ * or another protocol.
  * @param {string|null|undefined} href
  * @param {string} theme
  * @param {string} baseHref
@@ -163,6 +197,7 @@ function hrefWithTheme(href, theme, baseHref) {
   if (href == null) return null;
   var raw = String(href).trim();
   if (!raw || raw.charAt(0) === "#") return null;
+  if (raw.charAt(0) === "/" && raw.charAt(1) === "/") return null;
   if (/^(?:mailto:|javascript:)/i.test(raw)) return null;
   if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) {
     var abs;
@@ -203,6 +238,7 @@ if (typeof module !== "undefined" && module.exports) {
     nextThemeAfterToggle: nextThemeAfterToggle,
     paintedIsDark: paintedIsDark,
     themeFromSearch: themeFromSearch,
+    searchAfterToggle: searchAfterToggle,
     themeForPage: themeForPage,
     needsThemeCarry: needsThemeCarry,
     classesForTheme: classesForTheme,
@@ -215,6 +251,7 @@ if (typeof window !== "undefined") {
     nextThemeAfterToggle: nextThemeAfterToggle,
     paintedIsDark: paintedIsDark,
     themeFromSearch: themeFromSearch,
+    searchAfterToggle: searchAfterToggle,
     themeForPage: themeForPage,
     needsThemeCarry: needsThemeCarry,
     classesForTheme: classesForTheme,
@@ -388,6 +425,14 @@ document.addEventListener("DOMContentLoaded", function () {
         localStorage.setItem("doxyYoda-theme", theme);
       } catch (e) { /* private mode or file:// */ }
       var api = window.doxyYodaThemePref;
+      if (api) {
+        try {
+          var nextSearch = api.searchAfterToggle(location.search, theme);
+          if (nextSearch !== location.search) {
+            history.replaceState(null, "", nextSearch + location.hash);
+          }
+        } catch (e) { /* replaceState can throw */ }
+      }
       if (api && api.needsThemeCarry(location.protocol, storageThrew())) {
         carried = theme;
         stampAnchors(theme);

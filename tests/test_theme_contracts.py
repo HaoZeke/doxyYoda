@@ -506,7 +506,77 @@ console.log('file theme carry ok');
         assert b"src/styles/doxyYoda.css" in first.stderr
         assert b"sass src/styles/scss/main.scss src/styles/doxyYoda.css" in first.stderr
         assert b"Doxygen 1.9.1 is unsupported" in first.stderr
-        assert second.stderr == b"", second.stderr
+        assert second.stderr == first.stderr, second.stderr
+
+
+def test_malformed_theme_query_keeps_a_valid_theme():
+    """A bad percent-escape must not throw, and a later valid theme still wins."""
+    script = f"""
+const m = require({THEME_PREF_JS.as_posix()!r});
+const assert = (c, msg) => {{ if (!c) {{ console.error(msg); process.exit(1); }} }};
+const queries = [
+  '?q=%',
+  '?a=b%',
+  '?x=%ZZ&doxyYoda-theme=dark',
+  '?doxyYoda-theme=dark%2',
+  '?q=%&doxyYoda-theme=light&a=b%',
+];
+for (const q of queries) {{
+  let got;
+  try {{ got = m.themeFromSearch(q); }}
+  catch (e) {{ console.error('threw on ' + q + ': ' + e); process.exit(1); }}
+  if (q.indexOf('doxyYoda-theme=dark') !== -1 && q.indexOf('dark%2') === -1) {{
+    assert(got === 'dark', q + ' -> ' + got);
+  }} else if (q.indexOf('doxyYoda-theme=light') !== -1) {{
+    assert(got === 'light', q + ' -> ' + got);
+  }} else {{
+    assert(got === null, q + ' -> ' + got);
+  }}
+}}
+assert(m.themeForPage('https:', '?x=%ZZ&doxyYoda-theme=dark', 'light', false, false) === 'dark', 'boot keeps the valid pair');
+console.log('malformed query ok');
+"""
+    r = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "malformed query ok" in r.stdout
+
+
+def test_scheme_relative_links_stay_unchanged():
+    """A scheme-less //host link is cross-origin and gains no theme query."""
+    script = f"""
+const m = require({THEME_PREF_JS.as_posix()!r});
+const assert = (c, msg) => {{ if (!c) {{ console.error(msg); process.exit(1); }} }};
+const base = 'https://example.com/docs/index.html';
+assert(m.hrefWithTheme('//cdn.example/a.js', 'dark', base) === null, '//host stays unchanged');
+assert(m.hrefWithTheme('//cdn.example/a.js?x=1#h', 'light', base) === null, '//host with query stays');
+assert(m.hrefWithTheme('https://example.com/a', 'dark', base) !== null, 'same-origin https still gains the query');
+console.log('scheme relative ok');
+"""
+    r = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "scheme relative ok" in r.stdout
+
+
+def test_toggle_click_rewrites_theme_query():
+    """On click, a doxyYoda-theme query is updated so reload follows the choice."""
+    header = HEADER.read_text(encoding="utf-8")
+    click = header.split('getElementById("darkModeToggle")', 1)[1]
+    click = click.split('addEventListener("click"', 1)[1]
+    before_carry = click.partition("needsThemeCarry")[0]
+    assert "searchAfterToggle" in before_carry, "click must rewrite the query on http too"
+    assert "history.replaceState" in before_carry
+    script = f"""
+const m = require({THEME_PREF_JS.as_posix()!r});
+const assert = (c, msg) => {{ if (!c) {{ console.error(msg); process.exit(1); }} }};
+assert(m.searchAfterToggle('?doxyYoda-theme=dark', 'light') === '?doxyYoda-theme=light', 'rewrites the theme');
+assert(m.searchAfterToggle('?x=1&doxyYoda-theme=light', 'dark') === '?x=1&doxyYoda-theme=dark', 'keeps the other pairs');
+assert(m.searchAfterToggle('?x=1', 'dark') === '?x=1', 'leaves a search with no theme pair');
+assert(m.searchAfterToggle('?doxyYoda-theme=dark', 'dark') === '?doxyYoda-theme=dark', 'same theme stays');
+console.log('click query ok');
+"""
+    r = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "click query ok" in r.stdout
 
 
 def test_readme_and_doxyfile_reject_doxygen_1_9_1_and_file_urls():

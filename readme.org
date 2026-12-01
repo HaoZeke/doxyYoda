@@ -81,20 +81,18 @@ and keeps writing HTML without that sheet, so the pages have neither the
 theme layout nor those fonts. Compiling the sheet and running Doxygen 1.17
 is enough; pixi is not required to fetch font files.
 
-The dark/light choice is stored in =localStorage= under =doxyYoda-theme=
-on =http:= and =https:= (see the boot script in =src/html/header.html=).
-=file://= is not a shared origin: =localStorage= is blocked or a different
-store on every file, so a choice kept only there resets on the next page,
-and a boot =try= that wrapped the read used to skip the
-=prefers-color-scheme= class. The header now ignores =localStorage= on
-=file://= and when =getItem= throws. It paints an explicit =light= or =dark=
-class from the =doxyYoda-theme= query (~doxyYoda-theme=light~ or ~doxyYoda-theme=dark~), or
-from =prefers-color-scheme= when that query is absent, so the first click
-reads the painted mode and switches once. After a click, =file://= writes
-the query onto the page URL and onto each link it follows. =http:= still
-uses =localStorage= and does not rewrite links.
+The page is painted in this order (see the boot script in
+=src/html/header.html=): the =doxyYoda-theme= query (~doxyYoda-theme=light~
+or ~doxyYoda-theme=dark~), then =localStorage= under =doxyYoda-theme= on
+=http:= and =https:= when that read is available, then
+=prefers-color-scheme=. =file://= is not a shared origin: =localStorage=
+is blocked or a different store on every file, so the header ignores it
+there and when =getItem= throws. The first click reads the painted mode
+and switches once. After a click, =file://= writes the query onto the
+page URL and onto each link it follows. =http:= still uses =localStorage=
+and does not rewrite links.
 
-Pixi does not copy theme assets and does not download fonts. =compile= is
+The release tarball copies =src/html= and =src/xml=. =compile= is
 =sass src/styles/scss/main.scss src/styles/doxyYoda.css=. =demo= depends on
 =compile= and then runs =doxygen demo/Doxyfile=. =serve= depends on =demo=
 and then runs =python -m http.server 8000 -d demo/build/html=. The font
