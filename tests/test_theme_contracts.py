@@ -440,11 +440,80 @@ def test_grid_cancels_doxygen_resize_offsets():
     )
 
 
-def test_readme_and_doxyfile_reject_doxygen_1_9_1_and_file_urls():
-    """Issue #2: 1.9.1 and file:// previews are unsupported.
+def test_file_url_theme_carry_and_first_click():
+    """file:// ignores per-file localStorage and the first click reads the paint.
 
-    The theme CSS is produced by sass, then the HTML has to be served over
-    http so localStorage can keep the dark/light choice.
+    Issue #2: opening the HTML from disk needed light-dark-light to reach
+    light, then the next page came back dark. localStorage is blocked or a
+    different origin on every file. The painted mode with no class follows
+    prefers-color-scheme, so the first click must leave dark rather than add it.
+    """
+    assert THEME_PREF_JS.is_file(), THEME_PREF_JS
+    header = HEADER.read_text(encoding="utf-8")
+    js = THEME_PREF_JS.read_text(encoding="utf-8").strip("\n")
+    assert js in header, "header.html must embed src/js/theme_pref.js unchanged"
+    readme = (ROOT / "readme.org").read_text(encoding="utf-8")
+    assert "doxyYoda-theme" in readme
+    assert "demo/check_assets.py" in readme
+    dox = (ROOT / "demo" / "Doxyfile").read_text(encoding="utf-8")
+    assert "python3 demo/check_assets.py" in dox
+    script = f"""
+const m = require({THEME_PREF_JS.as_posix()!r});
+const assert = (c, msg) => {{ if (!c) {{ console.error(msg); process.exit(1); }} }};
+assert(m.paintedIsDark(false, false, false, true) === true, 'OS dark with no class is painted dark');
+assert(m.nextThemeAfterToggle(m.paintedIsDark(false, false, false, true)) === 'light', 'first click from that paint is light');
+assert(m.nextThemeAfterToggle(m.paintedIsDark(false, false, false, false)) === 'dark', 'first click from a light paint is dark');
+assert(m.paintedIsDark(true, true, true, false) === true, 'dark class wins over a leftover light class');
+assert(m.paintedIsDark(false, false, true, true) === false, 'light class opts out of the dark media query');
+const light = m.classesForTheme('light');
+assert(light.dark === false && light.darkMode === false && light.light === true, 'light classes');
+const dark = m.classesForTheme('dark');
+assert(dark.dark === true && dark.darkMode === true && dark.light === false, 'dark classes');
+assert(m.themeForPage('file:', '', 'light', false, true) === 'dark', 'file:// ignores per-file storage');
+assert(m.themeForPage('file:', '?doxyYoda-theme=light', 'dark', false, true) === 'light', 'query wins on file://');
+assert(m.themeForPage('http:', '', 'light', false, true) === 'light', 'http keeps localStorage');
+assert(m.themeForPage('http:', '', 'light', true, true) === 'dark', 'a thrown getItem falls through to the OS');
+assert(m.themeForPage('https:', '?x=1&doxyYoda-theme=dark', null, false, false) === 'dark', 'query wins on https');
+assert(m.themeFromSearch('?doxyYoda-theme=nope') === null, 'ignore a bad query value');
+assert(m.needsThemeCarry('file:', false) === true, 'file:// carries on links');
+assert(m.needsThemeCarry('http:', false) === false, 'http does not rewrite links');
+assert(m.needsThemeCarry('http:', true) === true, 'private mode carries on links');
+const base = 'file:///tmp/demo/index.html';
+assert(m.hrefWithTheme('#sec', 'light', base) === null, 'hash links stay');
+assert(m.hrefWithTheme('https://example.com/a', 'light', base) === null, 'other protocols stay');
+assert(m.hrefWithTheme('../foo.html', 'light', base) === '../foo.html?doxyYoda-theme=light', 'relative link gains the query');
+const stamped = m.hrefWithTheme('foo.html?x=1#h', 'dark', base);
+assert(stamped.indexOf('x=1') !== -1 && stamped.indexOf('doxyYoda-theme=dark') !== -1 && stamped.endsWith('#h'), 'keeps query and hash: ' + stamped);
+assert(m.hrefWithTheme('../foo.html?doxyYoda-theme=dark', 'light', base) === '../foo.html?doxyYoda-theme=light', 'replaces a stale theme query');
+console.log('file theme carry ok');
+"""
+    r = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "file theme carry ok" in r.stdout
+
+    checker = ROOT / "demo" / "check_assets.py"
+    sample = ROOT / "demo" / "src" / "mainpage.dox"
+    css = ROOT / "src" / "styles" / "doxyYoda.css"
+    cmd = [sys.executable, str(checker), str(sample)]
+    first = subprocess.run(cmd, capture_output=True)
+    second = subprocess.run(cmd, capture_output=True)
+    assert first.returncode == 0 and second.returncode == 0
+    assert first.stdout == sample.read_bytes()
+    assert second.stdout == sample.read_bytes()
+    if css.is_file():
+        assert first.stderr == b"" and second.stderr == b""
+    else:
+        assert b"src/styles/doxyYoda.css" in first.stderr
+        assert b"sass src/styles/scss/main.scss src/styles/doxyYoda.css" in first.stderr
+        assert b"Doxygen 1.9.1 is unsupported" in first.stderr
+        assert second.stderr == b"", second.stderr
+
+
+def test_readme_and_doxyfile_reject_doxygen_1_9_1_and_file_urls():
+    """Issue #2: Doxygen 1.9.1 is unsupported. file:// is documented.
+
+    The theme CSS is produced by sass. http preview uses localStorage.
+    file:// carries doxyYoda-theme on links instead.
     """
     readme = (ROOT / "readme.org").read_text(encoding="utf-8")
     assert "Doxygen 1.9.1 is unsupported" in readme, "readme missing 1.9.1 note"

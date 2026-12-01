@@ -81,12 +81,29 @@ and keeps writing HTML without that sheet, so the pages have neither the
 theme layout nor those fonts. Compiling the sheet and running Doxygen 1.17
 is enough; pixi is not required to fetch font files.
 
-The dark/light choice is stored only in =localStorage= under
-=doxyYoda-theme= (see the boot script in =src/html/header.html=). That key
-is per origin. =file://= is not a reliable origin: if =getItem= throws, the
-boot =try= also skips the =prefers-color-scheme= class, and the next page
-is painted by =:root:not(.light)= inside =@media (prefers-color-scheme: dark)=,
-so a dark OS theme comes back on every navigation. Serve the HTML over http.
+The dark/light choice is stored in =localStorage= under =doxyYoda-theme=
+on =http:= and =https:= (see the boot script in =src/html/header.html=).
+=file://= is not a shared origin: =localStorage= is blocked or a different
+store on every file, so a choice kept only there resets on the next page,
+and a boot =try= that wrapped the read used to skip the
+=prefers-color-scheme= class. The header now ignores =localStorage= on
+=file://= and when =getItem= throws. It paints an explicit =light= or =dark=
+class from the =doxyYoda-theme= query (~doxyYoda-theme=light~ or ~doxyYoda-theme=dark~), or
+from =prefers-color-scheme= when that query is absent, so the first click
+reads the painted mode and switches once. After a click, =file://= writes
+the query onto the page URL and onto each link it follows. =http:= still
+uses =localStorage= and does not rewrite links.
+
+Pixi does not copy theme assets and does not download fonts. =compile= is
+=sass src/styles/scss/main.scss src/styles/doxyYoda.css=. =demo= depends on
+=compile= and then runs =doxygen demo/Doxyfile=. =serve= depends on =demo=
+and then runs =python -m http.server 8000 -d demo/build/html=. The font
+faces are the =@import= rules in =src/styles/scss/_fonts.scss= (Fraunces,
+Source Sans 3, Source Serif 4, Hack) and they appear only in that compiled
+sheet. Doxygen 1.9.1 is unsupported; the floor stays 1.17. A bare
+=doxygen demo/Doxyfile= still builds, and its input filter
+=demo/check_assets.py= prints a note naming the missing sheet and the
+=sass= command above when =src/styles/doxyYoda.css= is not there.
 
 *** Manual
 #+begin_src bash
@@ -94,7 +111,8 @@ so a dark OS theme comes back on every navigation. Serve the HTML over http.
 sass src/styles/scss/main.scss src/styles/doxyYoda.css
 doxygen demo/Doxyfile
 python -m http.server 8000 -d demo/build/html
-# Open http://127.0.0.1:8000 — not file://index.html
+# Open http://127.0.0.1:8000 so remote font @imports load.
+# file://index.html keeps the toggle via the doxyYoda-theme query.
 #+end_src
 
 ** Usage
@@ -193,7 +211,7 @@ src/styles/scss/
 ** Dark Mode
 doxyYoda supports dark mode through two mechanisms:
 1. *Automatic*: respects =prefers-color-scheme: dark= from your OS settings
-2. *Manual toggle*: click the ☾ button in the navbar — preference persists via =localStorage=
+2. *Manual toggle*: click the ☾ button in the navbar — preference persists via =localStorage= on =http:=, and via the =doxyYoda-theme= query on =file://=
 
 The entire color system uses CSS custom properties, so the switch is instant with no flash of unstyled content.
 

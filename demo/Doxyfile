@@ -7,9 +7,11 @@
 # emit codefolding.js, and does not honor this header's BEGIN/END blocks
 # or the current LAYOUT_FILE.
 # Compile src/styles/doxyYoda.css (sass) before doxygen. Fonts are @import
-# rules inside that sheet, not files copied by pixi.
+# rules inside that sheet, not files copied or downloaded by pixi.
+# The input filter prints a note when that sheet is missing.
 # Preview with: python -m http.server 8000 -d demo/build/html
-# Do not open the HTML via file://. The toggle is localStorage only.
+# file:// keeps the toggle: localStorage is ignored there and each followed
+# link carries ?doxyYoda-theme=light or =dark. http keeps localStorage.
 
 PROJECT_NAME           = "doxyYoda"
 PROJECT_NUMBER         = "0.2.2"
@@ -88,3 +90,6 @@ INTERACTIVE_SVG        = YES
 # Keep it quiet
 QUIET                  = YES
 WARNINGS               = YES
+
+# Pass source through and note a missing theme sheet once per run.
+INPUT_FILTER           = "python3 demo/check_assets.py"
