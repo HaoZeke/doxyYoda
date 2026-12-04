@@ -212,7 +212,7 @@ src/styles/scss/
 ** Dark Mode
 doxyYoda supports dark mode through two mechanisms:
 1. *Automatic*: respects =prefers-color-scheme: dark= from your OS settings
-2. *Manual toggle*: click the ☾ button in the navbar — =localStorage= on =http:= and =https:= when =getItem= works; the =doxyYoda-theme= query on =file://= and on =http:= and =https:= when =getItem= throws. An existing pair is rewritten on every origin and wins.
+2. *Manual toggle*: click the ☾ button in the navbar — =localStorage= on =http:= and =https:= when =getItem= works; the =doxyYoda-theme= query on =file://= and on =http:= and =https:= when =getItem= throws. A click rewrites an existing pair on every origin, and that query then wins.
 
 The entire color system uses CSS custom properties, so the switch is instant with no flash of unstyled content.
 

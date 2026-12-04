@@ -185,9 +185,9 @@ doxyYoda supports dark mode through two mechanisms:
 
 The preference is `localStorage` on http and https when `getItem` works,
 and the `doxyYoda-theme` query on file:// and on http/https when `getItem`
-throws. An existing pair is rewritten on every origin and wins. The entire
-color system uses CSS custom properties, so the switch is instant with no
-flash of unstyled content.
+throws. A click rewrites an existing pair on every origin, and that query
+then wins. The entire color system uses CSS custom properties, so the
+switch is instant with no flash of unstyled content.
 
 @section license License
 
