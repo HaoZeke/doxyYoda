@@ -137,7 +137,9 @@ function classesForTheme(theme) {
 /**
  * Same-document link with the theme query set.
  * Returns null for empty, hash-only, scheme-relative, mailto, javascript,
- * or another protocol.
+ * or another protocol. Leading and trailing C0 controls and spaces are
+ * stripped, as the URL parser does, then every tab, LF and CR is removed.
+ * A backslash counts as a slash for a scheme-relative href.
  * @param {string|null|undefined} href
  * @param {string} theme
  * @param {string} baseHref
@@ -146,9 +148,9 @@ function classesForTheme(theme) {
 function hrefWithTheme(href, theme, baseHref) {
   if (theme !== "dark" && theme !== "light") return null;
   if (href == null) return null;
-  var raw = String(href).trim();
+  var raw = String(href).replace(/^[\u0000-\u0020]+|[\u0000-\u0020]+$/g, "").replace(/[\t\n\r]/g, "");
   if (!raw || raw.charAt(0) === "#") return null;
-  if (raw.charAt(0) === "/" && raw.charAt(1) === "/") return null;
+  if (/^[\\/]{2}/.test(raw)) return null;
   if (/^(?:mailto:|javascript:)/i.test(raw)) return null;
   if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) {
     var abs;

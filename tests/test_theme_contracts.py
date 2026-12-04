@@ -542,13 +542,45 @@ console.log('malformed query ok');
 
 
 def test_scheme_relative_links_stay_unchanged():
-    """A scheme-less //host link is cross-origin and gains no theme query."""
+    """A scheme-relative link is cross-origin and gains no theme query.
+
+    A backslash counts as a slash. Leading and trailing C0 controls and
+    spaces are stripped, as the URL parser does, then tab, LF and CR are
+    removed. A relative path, including one wrapped in spaces, and a
+    root-relative path still gain the query.
+    """
     script = f"""
 const m = require({THEME_PREF_JS.as_posix()!r});
 const assert = (c, msg) => {{ if (!c) {{ console.error(msg); process.exit(1); }} }};
 const base = 'https://example.com/docs/index.html';
 assert(m.hrefWithTheme('//cdn.example/a.js', 'dark', base) === null, '//host stays unchanged');
 assert(m.hrefWithTheme('//cdn.example/a.js?x=1#h', 'light', base) === null, '//host with query stays');
+const forms = [
+  '/\\\\cdn.example/a.js',
+  '\\\\/cdn.example/a.js',
+  '\\\\\\\\cdn.example/a.js',
+  '/\\t/cdn.example/a.js',
+  '/\\n/cdn.example/a.js',
+  '/\\r/cdn.example/a.js',
+  '\\t//cdn.example/a.js',
+  '\\r//cdn.example/a.js',
+  '\\u0001//evil.example/a',
+  '\\u0000//cdn.example/a.js',
+  '\\u0001/\\\\evil.example/a',
+  '\\u0001\\u0002 \\t/\\\\evil.example/a',
+  '\\u0001https://evil.example/a',
+];
+for (const theme of ['dark', 'light']) {{
+  for (const href of forms) {{
+    const got = m.hrefWithTheme(href, theme, base);
+    assert(got === null, JSON.stringify(href) + ' ' + theme + ' -> ' + got);
+  }}
+  assert(m.hrefWithTheme('a/b.html', theme, base) === 'a/b.html?doxyYoda-theme=' + theme, 'relative gains the query');
+  assert(m.hrefWithTheme('/docs/b.html', theme, base) === '/docs/b.html?doxyYoda-theme=' + theme, 'root-relative gains the query');
+  assert(m.hrefWithTheme(' a/b.html ', theme, base) === 'a/b.html?doxyYoda-theme=' + theme, 'spaces still gain the query');
+}}
+assert(m.hrefWithTheme('\\u0001javascript:alert(1)', 'dark', base) === null, 'c0 javascript stays');
+assert(m.hrefWithTheme('\\u0001javascript:alert(1)', 'light', base) === null, 'c0 javascript stays for light');
 assert(m.hrefWithTheme('https://example.com/a', 'dark', base) !== null, 'same-origin https still gains the query');
 console.log('scheme relative ok');
 """
