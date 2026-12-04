@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CSS = ROOT / "src" / "styles" / "doxyYoda.css"
 OUT = (ROOT / "demo" / "build").resolve()
-SHELLS = {"sh", "bash", "dash", "zsh", "ksh"}
+SHELLS = {"sh", "bash", "dash", "zsh", "ksh", "ash"}
 NOTE = """\
 doxyYoda: missing src/styles/doxyYoda.css
 The theme layout and fonts are not a pixi copy or download step.
