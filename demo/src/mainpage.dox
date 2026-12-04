@@ -183,8 +183,11 @@ doxyYoda supports dark mode through two mechanisms:
 1. <b>Automatic</b>: respects `prefers-color-scheme: dark` from your OS
 2. <b>Manual toggle</b>: click the moon button in the navbar
 
-The preference persists in `localStorage`. The entire color system uses CSS
-custom properties, so the switch is instant with no flash of unstyled content.
+The preference is `localStorage` on http and https when `getItem` works,
+and the `doxyYoda-theme` query on file:// and on http/https when `getItem`
+throws. An existing pair is rewritten on every origin and wins. The entire
+color system uses CSS custom properties, so the switch is instant with no
+flash of unstyled content.
 
 @section license License
 
