@@ -10,6 +10,7 @@ process and the demo/build output directory.
 
 from __future__ import annotations
 
+import hashlib
 import os
 import subprocess
 import sys
@@ -96,7 +97,7 @@ def _build_token() -> str:
                 pid = ppid
                 start = parent[2]
     raw = f"{pid}-{start}-{OUT}"
-    return "".join(ch if ch.isalnum() or ch in "._-" else "_" for ch in raw)
+    return hashlib.sha256(raw.encode("utf-8", errors="replace")).hexdigest()[:16]
 
 
 def _write_note() -> None:
