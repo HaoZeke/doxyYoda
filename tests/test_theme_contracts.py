@@ -611,6 +611,28 @@ console.log('click query ok');
     assert "click query ok" in r.stdout
 
 
+def test_theme_query_beats_conflicting_stored_value():
+    """A rewritten query outranks a conflicting localStorage value at boot.
+
+    themeForPage checks the query before storage on every protocol, so the
+    query the toggle click left behind wins over a stale stored theme on
+    http and https too, not only on file://.
+    """
+    assert THEME_PREF_JS.is_file(), THEME_PREF_JS
+    script = f"""
+const m = require({THEME_PREF_JS.as_posix()!r});
+const assert = (c, msg) => {{ if (!c) {{ console.error(msg); process.exit(1); }} }};
+assert(m.themeForPage('http:', '?doxyYoda-theme=dark', 'light', false, false) === 'dark', 'query beats stored on http');
+assert(m.themeForPage('https:', '?doxyYoda-theme=dark', 'light', false, false) === 'dark', 'query beats stored on https');
+assert(m.themeForPage('http:', '?doxyYoda-theme=light', 'dark', false, true) === 'light', 'query beats stored the other way on http');
+assert(m.themeForPage('https:', '?doxyYoda-theme=light', 'dark', false, true) === 'light', 'query beats stored the other way on https');
+console.log('query beats stored ok');
+"""
+    r = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "query beats stored ok" in r.stdout
+
+
 def test_readme_and_doxyfile_reject_doxygen_1_9_1_and_file_urls():
     """Issue #2: Doxygen 1.9.1 is unsupported. file:// is documented.
 
