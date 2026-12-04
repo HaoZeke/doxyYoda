@@ -506,7 +506,8 @@ console.log('file theme carry ok');
         assert b"src/styles/doxyYoda.css" in first.stderr
         assert b"sass src/styles/scss/main.scss src/styles/doxyYoda.css" in first.stderr
         assert b"Doxygen 1.9.1 is unsupported" in first.stderr
-        assert second.stderr == first.stderr, second.stderr
+        assert first.stderr.count(b"doxyYoda: missing src/styles/doxyYoda.css") == 1
+        assert second.stderr == b"", second.stderr
 
 
 def test_malformed_theme_query_keeps_a_valid_theme():

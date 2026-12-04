@@ -3,16 +3,23 @@
 
 pixi run demo depends on compile, which writes src/styles/doxyYoda.css.
 A bare `doxygen demo/Doxyfile` does not. Fonts are @import rules inside that
-sheet, not files pixi downloads. Print the note when the sheet is missing.
+sheet, not files pixi downloads. Doxygen runs this filter once per input
+file, each time under a new shell. The note is printed once per doxygen
+process and the demo/build output directory.
 """
 
 from __future__ import annotations
 
+import os
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CSS = ROOT / "src" / "styles" / "doxyYoda.css"
+OUT = (ROOT / "demo" / "build").resolve()
+SHELLS = {"sh", "bash", "dash", "zsh", "ksh"}
 NOTE = """\
 doxyYoda: missing src/styles/doxyYoda.css
 The theme layout and fonts are not a pixi copy or download step.
@@ -26,11 +33,88 @@ pixi run serve depends on demo and only starts http.server.
 """
 
 
+def _proc_identity(pid: int) -> tuple[int, str, str]:
+    text = Path(f"/proc/{pid}/status").read_text(encoding="utf-8", errors="replace")
+    ppid = 0
+    name = ""
+    for line in text.splitlines():
+        if line.startswith("PPid:"):
+            ppid = int(line.split()[1])
+        elif line.startswith("Name:"):
+            name = line.split()[-1]
+    raw = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8", errors="replace")
+    fields = raw[raw.rfind(")") + 2 :].split()
+    start = fields[19] if len(fields) > 19 else ""
+    return ppid, name, start
+
+
+def _ps_identity(pid: int) -> tuple[int, str, str] | None:
+    try:
+        out = subprocess.check_output(
+            ["ps", "-p", str(pid), "-o", "ppid=,comm=,lstart="],
+            stderr=subprocess.DEVNULL,
+            text=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    parts = out.strip().split(None, 2)
+    if len(parts) < 2:
+        return None
+    try:
+        ppid = int(parts[0])
+    except ValueError:
+        return None
+    start = parts[2].strip() if len(parts) > 2 else ""
+    return ppid, parts[1], start
+
+
+def _identity(pid: int) -> tuple[int, str, str] | None:
+    if Path(f"/proc/{pid}/status").is_file():
+        try:
+            return _proc_identity(pid)
+        except (OSError, ValueError, IndexError):
+            return None
+    return _ps_identity(pid)
+
+
+def _build_token() -> str:
+    """Doxygen's pid and start time, plus the demo/build directory.
+
+    Doxygen popen(3)s this filter under a new shell for every input file.
+    The shell's parent is doxygen, so every file in one run shares a stamp.
+    """
+    pid = os.getppid()
+    start = ""
+    info = _identity(pid)
+    if info is not None:
+        ppid, name, start = info
+        if os.path.basename(name) in SHELLS and ppid > 1:
+            parent = _identity(ppid)
+            if parent is not None:
+                pid = ppid
+                start = parent[2]
+    raw = f"{pid}-{start}-{OUT}"
+    return "".join(ch if ch.isalnum() or ch in "._-" else "_" for ch in raw)
+
+
+def _write_note() -> None:
+    sys.stderr.write(NOTE)
+    sys.stderr.flush()
+
+
 def note_missing() -> None:
     if CSS.is_file():
         return
-    sys.stderr.write(NOTE)
-    sys.stderr.flush()
+    try:
+        stamp = Path(tempfile.gettempdir()) / f"doxyYoda-css-note-{_build_token()}"
+        fd = os.open(stamp, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+        os.close(fd)
+    except FileExistsError:
+        return
+    except Exception:
+        _write_note()
+        return
+    _write_note()
 
 
 def main() -> int:
