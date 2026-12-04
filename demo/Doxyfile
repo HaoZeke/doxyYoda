@@ -12,7 +12,8 @@
 # Preview with: python -m http.server 8000 -d demo/build/html
 # file:// ignores localStorage. After a click, file:// (and http/https
 # when getItem throws) carries ?doxyYoda-theme= on the URL and links;
-# an existing pair is rewritten and wins. Otherwise http keeps localStorage.
+# an existing pair is rewritten and wins. Otherwise http and https keep
+# localStorage.
 
 PROJECT_NAME           = "doxyYoda"
 PROJECT_NUMBER         = "0.2.2"

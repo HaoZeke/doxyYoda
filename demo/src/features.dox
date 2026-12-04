@@ -13,7 +13,7 @@ Click the moon button in the top-right of the navbar to toggle
 dark mode. The theme supports two mechanisms:
 
 1. <b>OS preference</b>: `prefers-color-scheme: dark` is respected automatically.
-2. <b>Manual toggle</b>: `localStorage` on http and https when `getItem` works; the `doxyYoda-theme` query on file:// and on http/https when `getItem` throws. An existing pair is rewritten on every origin and wins.
+2. <b>Manual toggle</b>: `localStorage` on http and https when `getItem` works; the `doxyYoda-theme` query on file:// and on http/https when `getItem` throws. A click rewrites an existing pair on every origin, and that query then wins.
 
 All colors use CSS custom properties. The switch is instant — no page reload,
 no flash of unstyled content.
