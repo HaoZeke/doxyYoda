@@ -88,7 +88,9 @@ def _build_token() -> str:
     info = _identity(pid)
     if info is not None:
         ppid, name, start = info
-        if os.path.basename(name) in SHELLS and ppid > 1:
+        # ppid 0 is the kernel's swapper/idle task, never a real parent to
+        # walk to; ppid 1 is a legitimate doxygen pid inside a container.
+        if os.path.basename(name) in SHELLS and ppid > 0:
             parent = _identity(ppid)
             if parent is not None:
                 pid = ppid
