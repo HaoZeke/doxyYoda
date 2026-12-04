@@ -836,6 +836,98 @@ console.log('page url ok');
     assert "page url ok" in r.stdout
 
 
+def test_toggle_click_survives_a_throwing_replace_state():
+    """A throwing history.replaceState must not break the click.
+
+    header.html wraps each of its two page-url writes (lines 436 and
+    447) in its own try/catch. A page whose history API always throws
+    must still flip the paint and must not leave the click handler
+    raising.
+    """
+    script = r"""
+const fs = require('fs');
+const vm = require('vm');
+const header = fs.readFileSync(@HEADER@, 'utf8');
+const marker = 'document.addEventListener("DOMContentLoaded"';
+const start = header.indexOf(marker);
+const end = header.indexOf('</script>', start);
+if (start < 0 || end < 0) { console.error('click script missing'); process.exit(1); }
+const script = header.slice(start, end);
+const clicks = [];
+const ready = [];
+function makeClassList() {
+  const set = new Set();
+  return {
+    contains(name) { return set.has(name); },
+    toggle(name, on) {
+      if (on) set.add(name);
+      else set.delete(name);
+    },
+  };
+}
+const root = { classList: makeClassList() };
+const toggle = {
+  innerHTML: '',
+  setAttribute() {},
+  addEventListener(type, fn) {
+    if (type === 'click') clicks.push(fn);
+  },
+};
+global.window = global;
+global.matchMedia = () => ({ matches: false });
+global.document = {
+  documentElement: root,
+  addEventListener(type, fn) {
+    if (type === 'DOMContentLoaded') ready.push(fn);
+  },
+  getElementById(id) { return id === 'darkModeToggle' ? toggle : null; },
+  querySelectorAll() { return []; },
+};
+const page = {
+  protocol: 'file:',
+  href: 'file:///tmp/demo/index.html?doxyYoda-theme=light',
+  search: '?doxyYoda-theme=light',
+  hash: '',
+};
+global.location = page;
+global.history = {
+  replaceState() { throw new Error('history is blocked'); },
+};
+global.localStorage = {
+  getItem() { return null; },
+  setItem() {},
+};
+require(@THEME@);
+if (!global.doxyYodaThemePref) { console.error('theme api missing'); process.exit(1); }
+vm.runInThisContext(script);
+if (ready.length !== 1) { console.error('ready ' + ready.length); process.exit(1); }
+ready[0]();
+if (clicks.length !== 1) { console.error('clicks ' + clicks.length); process.exit(1); }
+let threw = null;
+try {
+  clicks[0]();
+} catch (e) {
+  threw = e;
+}
+if (threw) { console.error('click threw: ' + threw); process.exit(1); }
+if (page.search !== '?doxyYoda-theme=light') {
+  console.error('url changed despite a throwing replaceState: ' + page.search);
+  process.exit(1);
+}
+if (!root.classList.contains('dark')) {
+  console.error('click did not flip the paint');
+  process.exit(1);
+}
+console.log('throwing replaceState ok');
+"""
+    script = script.replace("@HEADER@", repr(HEADER.as_posix())).replace(
+        "@THEME@", repr(THEME_PREF_JS.as_posix())
+    )
+    r = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "throwing replaceState ok" in r.stdout
+
+
 def test_readme_and_doxyfile_reject_doxygen_1_9_1_and_file_urls():
     """Issue #2: Doxygen 1.9.1 is unsupported. file:// is documented.
 
