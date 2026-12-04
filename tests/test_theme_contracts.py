@@ -6,7 +6,9 @@ These tests drive real repo files (not reimplemented fixtures). Run from repo ro
 """
 from __future__ import annotations
 
+import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -508,6 +510,56 @@ console.log('file theme carry ok');
         assert b"Doxygen 1.9.1 is unsupported" in first.stderr
         assert first.stderr.count(b"doxyYoda: missing src/styles/doxyYoda.css") == 1
         assert second.stderr == b"", second.stderr
+
+
+def test_check_assets_note_once_under_shell_popen():
+    """Exercise the shell-parent walk, the way Doxygen's popen(3) actually
+    invokes the filter: under a fresh `sh -c "..."` for every input file.
+
+    A single child process loops `sh -c "python3 check_assets.py FILE"` a
+    few times. Each sh is a new, short-lived process, but they all share
+    one parent (that child), so the stamp token stays the same across every
+    call and the note must still appear exactly once overall.
+    """
+    if not Path("/proc").is_dir() and shutil.which("ps") is None:
+        # No process-identity source to walk with; see the Windows note.
+        return
+
+    checker = ROOT / "demo" / "check_assets.py"
+    sample = ROOT / "demo" / "src" / "mainpage.dox"
+    css = ROOT / "src" / "styles" / "doxyYoda.css"
+    runs = 4
+
+    harness = f"""
+import json, shlex, subprocess, sys
+cmd = " ".join(
+    shlex.quote(p) for p in ({sys.executable!r}, {str(checker)!r}, {str(sample)!r})
+)
+results = []
+for _ in range({runs}):
+    r = subprocess.run(["sh", "-c", cmd], capture_output=True)
+    results.append(
+        [r.returncode, r.stdout.decode("utf-8", "replace"), r.stderr.decode("utf-8", "replace")]
+    )
+print(json.dumps(results))
+"""
+    proc = subprocess.run([sys.executable, "-c", harness], capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    results = json.loads(proc.stdout)
+    assert len(results) == runs
+
+    sample_text = sample.read_text(encoding="utf-8")
+    for returncode, stdout, _stderr in results:
+        assert returncode == 0
+        assert stdout == sample_text
+
+    if css.is_file():
+        assert all(stderr == "" for _, _, stderr in results), results
+    else:
+        notes = sum(
+            stderr.count("doxyYoda: missing src/styles/doxyYoda.css") for _, _, stderr in results
+        )
+        assert notes == 1, results
 
 
 def test_malformed_theme_query_keeps_a_valid_theme():
