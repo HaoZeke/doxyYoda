@@ -111,7 +111,7 @@ def note_missing() -> None:
         os.close(fd)
     except FileExistsError:
         return
-    except Exception:
+    except OSError:
         _write_note()
         return
     _write_note()
