@@ -10,8 +10,9 @@
 # rules inside that sheet, not files copied or downloaded by pixi.
 # The input filter prints a note when that sheet is missing.
 # Preview with: python -m http.server 8000 -d demo/build/html
-# file:// keeps the toggle: localStorage is ignored there and each followed
-# link carries ?doxyYoda-theme=light or =dark. http keeps localStorage.
+# file:// ignores localStorage. After a click, file:// (and http/https
+# when getItem throws) carries ?doxyYoda-theme= on the URL and links;
+# an existing pair is rewritten and wins. Otherwise http keeps localStorage.
 
 PROJECT_NAME           = "doxyYoda"
 PROJECT_NUMBER         = "0.2.2"

@@ -19,7 +19,7 @@ Honestly, nothing captures C++ like Doxygen. Nothing. So inspite of the weird JS
 
 *** Features
 - *CSS Grid layout* with Sass
-- *Dark mode* — toggle button + =prefers-color-scheme= support, persisted via =localStorage=
+- *Dark mode* — toggle button + =prefers-color-scheme= support, kept in =localStorage= or the =doxyYoda-theme= query
 - *Foldable inline code* — =<details>= wrapping with smooth transitions
 - *Copy to clipboard* — one-click code copying on every code block
 - *MathJax 3* — beautiful math rendering
@@ -89,8 +89,11 @@ or ~doxyYoda-theme=dark~), then =localStorage= under =doxyYoda-theme= on
 is blocked or a different store on every file, so the header ignores it
 there and when =getItem= throws. The first click reads the painted mode
 and switches once. After a click, =file://= writes the query onto the
-page URL and onto each link it follows. =http:= still uses =localStorage=
-and does not rewrite links.
+page URL and onto each link it follows, and so do =http:= and =https:=
+when =getItem= throws. A click also rewrites an existing =doxyYoda-theme=
+pair in the current URL on every origin, and that query then wins over
+=localStorage=. When =getItem= works, =http:= and =https:= keep the choice
+in =localStorage= and leave links alone.
 
 The release tarball copies =src/html= and =src/xml=. =compile= is
 =sass src/styles/scss/main.scss src/styles/doxyYoda.css=. =demo= depends on
@@ -209,7 +212,7 @@ src/styles/scss/
 ** Dark Mode
 doxyYoda supports dark mode through two mechanisms:
 1. *Automatic*: respects =prefers-color-scheme: dark= from your OS settings
-2. *Manual toggle*: click the ☾ button in the navbar — preference persists via =localStorage= on =http:=, and via the =doxyYoda-theme= query on =file://=
+2. *Manual toggle*: click the ☾ button in the navbar — =localStorage= on =http:= and =https:= when =getItem= works; the =doxyYoda-theme= query on =file://= and on =http:= and =https:= when =getItem= throws. An existing pair is rewritten on every origin and wins.
 
 The entire color system uses CSS custom properties, so the switch is instant with no flash of unstyled content.
 
