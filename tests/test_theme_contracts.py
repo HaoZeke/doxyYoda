@@ -686,6 +686,156 @@ console.log('query beats stored ok');
     assert "query beats stored ok" in r.stdout
 
 
+def test_toggle_click_writes_the_theme_query_onto_the_page_url():
+    """A toggle click writes doxyYoda-theme onto the current page URL.
+
+    file:// writes the query even when getItem works. http and https write it
+    when getItem throws. When getItem works on http or https, the page URL is
+    left alone unless a doxyYoda-theme pair is already there, and then that
+    pair is rewritten.
+    """
+    script = r"""
+const fs = require('fs');
+const vm = require('vm');
+const header = fs.readFileSync(@HEADER@, 'utf8');
+const marker = 'document.addEventListener("DOMContentLoaded"';
+const start = header.indexOf(marker);
+const end = header.indexOf('</script>', start);
+const fails = [];
+const assert = (c, msg) => { if (!c) fails.push(msg); };
+if (start < 0 || end < 0) { console.error('click script missing'); process.exit(1); }
+const script = header.slice(start, end);
+const clicks = [];
+const ready = [];
+function makeClassList() {
+  const set = new Set();
+  return {
+    contains(name) { return set.has(name); },
+    toggle(name, on) {
+      if (on) set.add(name);
+      else set.delete(name);
+    },
+  };
+}
+const root = { classList: makeClassList() };
+const toggle = {
+  innerHTML: '',
+  setAttribute() {},
+  addEventListener(type, fn) {
+    if (type === 'click') clicks.push(fn);
+  },
+};
+global.window = global;
+global.matchMedia = () => ({ matches: false });
+global.document = {
+  documentElement: root,
+  addEventListener(type, fn) {
+    if (type === 'DOMContentLoaded') ready.push(fn);
+  },
+  getElementById(id) { return id === 'darkModeToggle' ? toggle : null; },
+  querySelectorAll() { return []; },
+};
+const page = { protocol: 'https:', href: 'https://example.com/index.html', search: '', hash: '' };
+global.location = page;
+global.history = {
+  replaceState(_state, _title, next) {
+    const i = next.indexOf('#');
+    const search = i >= 0 ? next.slice(0, i) : next;
+    const hash = i >= 0 ? next.slice(i) : '';
+    const u = new URL(page.href);
+    u.search = search;
+    u.hash = hash;
+    page.href = u.href;
+    page.protocol = u.protocol;
+    page.search = u.search;
+    page.hash = u.hash;
+  },
+};
+require(@THEME@);
+if (!global.doxyYodaThemePref) { console.error('theme api missing'); process.exit(1); }
+vm.runInThisContext(script);
+if (ready.length !== 1) { console.error('ready ' + ready.length); process.exit(1); }
+ready[0]();
+if (clicks.length !== 1) { console.error('clicks ' + clicks.length); process.exit(1); }
+function useStorage(threw) {
+  global.localStorage = {
+    getItem() {
+      if (threw) throw new Error('getItem blocked');
+      return null;
+    },
+    setItem() {},
+  };
+}
+function openPage(href) {
+  const u = new URL(href);
+  page.href = u.href;
+  page.protocol = u.protocol;
+  page.search = u.search;
+  page.hash = u.hash;
+}
+function setPaint(dark) {
+  root.classList.toggle('dark', dark);
+  root.classList.toggle('dark-mode', dark);
+  root.classList.toggle('light', !dark);
+}
+function click() { clicks[0](); }
+useStorage(false);
+setPaint(false);
+openPage('file:///tmp/demo/index.html');
+click();
+assert(page.search === '?doxyYoda-theme=dark', 'file:// writes the query: ' + page.search);
+useStorage(false);
+setPaint(false);
+openPage('file:///tmp/demo/index.html?x=1#sec');
+click();
+assert(page.search === '?x=1&doxyYoda-theme=dark' && page.hash === '#sec', 'file:// keeps the rest: ' + page.href);
+useStorage(true);
+setPaint(false);
+openPage('https://example.com/docs/index.html');
+click();
+assert(page.search === '?doxyYoda-theme=dark', 'https getItem throw writes the query: ' + page.search);
+useStorage(true);
+setPaint(false);
+openPage('http://example.com/docs/index.html?x=1#h');
+click();
+assert(page.search === '?x=1&doxyYoda-theme=dark' && page.hash === '#h', 'http getItem throw writes the query: ' + page.href);
+for (const href of [
+  'http://example.com/docs/index.html?x=1#h',
+  'https://example.com/docs/index.html?x=1#h',
+  'https://example.com/docs/index.html',
+  'http://example.com/docs/index.html#only',
+]) {
+  useStorage(false);
+  setPaint(false);
+  openPage(href);
+  const before = page.href;
+  click();
+  assert(page.href === before, 'getItem works and no theme pair, url stays: ' + before + ' -> ' + page.href);
+}
+useStorage(false);
+setPaint(false);
+openPage('http://example.com/docs/index.html?doxyYoda-theme=light');
+click();
+assert(page.search === '?doxyYoda-theme=dark', 'http rewrites an existing pair: ' + page.search);
+useStorage(false);
+setPaint(true);
+openPage('https://example.com/docs/index.html?x=1&doxyYoda-theme=dark#z');
+click();
+assert(
+  page.search === '?x=1&doxyYoda-theme=light' && page.hash === '#z',
+  'https rewrites an existing pair: ' + page.href
+);
+if (fails.length) { console.error(fails.join('\n')); process.exit(1); }
+console.log('page url ok');
+"""
+    script = script.replace("@HEADER@", repr(HEADER.as_posix())).replace(
+        "@THEME@", repr(THEME_PREF_JS.as_posix())
+    )
+    r = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "page url ok" in r.stdout
+
+
 def test_readme_and_doxyfile_reject_doxygen_1_9_1_and_file_urls():
     """Issue #2: Doxygen 1.9.1 is unsupported. file:// is documented.
 
