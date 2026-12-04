@@ -928,6 +928,98 @@ console.log('throwing replaceState ok');
     assert "throwing replaceState ok" in r.stdout
 
 
+def test_toggle_click_rewrites_an_existing_file_url_theme_pair():
+    """A click on file:// rewrites an existing doxyYoda-theme pair too.
+
+    The other file:// click cases start from a page with no theme pair
+    yet. This covers the case where the page was already opened with
+    one, so the rewrite (not only the first-time write) must land.
+    """
+    script = r"""
+const fs = require('fs');
+const vm = require('vm');
+const header = fs.readFileSync(@HEADER@, 'utf8');
+const marker = 'document.addEventListener("DOMContentLoaded"';
+const start = header.indexOf(marker);
+const end = header.indexOf('</script>', start);
+if (start < 0 || end < 0) { console.error('click script missing'); process.exit(1); }
+const script = header.slice(start, end);
+const clicks = [];
+const ready = [];
+function makeClassList() {
+  const set = new Set();
+  return {
+    contains(name) { return set.has(name); },
+    toggle(name, on) {
+      if (on) set.add(name);
+      else set.delete(name);
+    },
+  };
+}
+const root = { classList: makeClassList() };
+const toggle = {
+  innerHTML: '',
+  setAttribute() {},
+  addEventListener(type, fn) {
+    if (type === 'click') clicks.push(fn);
+  },
+};
+global.window = global;
+global.matchMedia = () => ({ matches: false });
+global.document = {
+  documentElement: root,
+  addEventListener(type, fn) {
+    if (type === 'DOMContentLoaded') ready.push(fn);
+  },
+  getElementById(id) { return id === 'darkModeToggle' ? toggle : null; },
+  querySelectorAll() { return []; },
+};
+const page = {
+  protocol: 'file:',
+  href: 'file:///tmp/demo/index.html?x=1&doxyYoda-theme=light#sec',
+  search: '?x=1&doxyYoda-theme=light',
+  hash: '#sec',
+};
+global.location = page;
+global.history = {
+  replaceState(_state, _title, next) {
+    const i = next.indexOf('#');
+    const search = i >= 0 ? next.slice(0, i) : next;
+    const hash = i >= 0 ? next.slice(i) : '';
+    const u = new URL(page.href);
+    u.search = search;
+    u.hash = hash;
+    page.href = u.href;
+    page.protocol = u.protocol;
+    page.search = u.search;
+    page.hash = u.hash;
+  },
+};
+global.localStorage = {
+  getItem() { return null; },
+  setItem() {},
+};
+require(@THEME@);
+if (!global.doxyYodaThemePref) { console.error('theme api missing'); process.exit(1); }
+vm.runInThisContext(script);
+if (ready.length !== 1) { console.error('ready ' + ready.length); process.exit(1); }
+ready[0]();
+if (clicks.length !== 1) { console.error('clicks ' + clicks.length); process.exit(1); }
+clicks[0]();
+if (page.search !== '?x=1&doxyYoda-theme=dark' || page.hash !== '#sec') {
+  console.error('existing file:// pair was not rewritten: ' + page.href);
+  process.exit(1);
+}
+console.log('file url rewrite ok');
+"""
+    script = script.replace("@HEADER@", repr(HEADER.as_posix())).replace(
+        "@THEME@", repr(THEME_PREF_JS.as_posix())
+    )
+    r = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "file url rewrite ok" in r.stdout
+
+
 def test_readme_and_doxyfile_reject_doxygen_1_9_1_and_file_urls():
     """Issue #2: Doxygen 1.9.1 is unsupported. file:// is documented.
 
