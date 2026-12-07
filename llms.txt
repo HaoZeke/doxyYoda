@@ -1,0 +1,9 @@
+# doxyYoda
+
+> Responsive modern Doxygen theme matching the Shibuya Sphinx aesthetic for C, C++, and Fortran scientific libraries.
+
+## Docs
+
+- [Demo Site](https://doxyyoda.rgoswami.me/)
+- [GitHub Repository](https://github.com/HaoZeke/doxyYoda)
+- [Full Reference](https://doxyyoda.rgoswami.me/llms-full.txt)

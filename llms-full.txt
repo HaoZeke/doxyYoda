@@ -1,0 +1,7 @@
+# doxyYoda — Full Reference Summary
+
+doxyYoda provides SCSS/CSS and JavaScript theme assets (`doxyyoda.css`, `doxyyoda-theme-toggle.js`, header/footer templates) for Doxygen HTML documentation sites matching Shibuya light/dark tokens.
+
+## Links
+- Demo: https://doxyyoda.rgoswami.me/
+- Repository: https://github.com/HaoZeke/doxyYoda
