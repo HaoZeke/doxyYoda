@@ -1,0 +1,18 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "doxyYoda",
+  "description": "Sphinx-free Doxygen XML to static HTML documentation generator with llms.txt, robots.txt, and sitemap output.",
+  "excludeFolders": [
+    "demo",
+    "images",
+    "scripts",
+    "tests",
+    ".github"
+  ],
+  "excludeFiles": [
+    "CHANGELOG.md",
+    "LICENSE",
+    "pixi.lock"
+  ],
+  "rules": []
+}
