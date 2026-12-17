@@ -7,9 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-17
+
+### Added
+- `context7.json` configuration for Context7 documentation indexing
+- SHA-pinned GitHub Actions workflows and Pages `robots.txt` (`Content-Signal`) plus `llms.txt`
+
 ### Changed
-- README Why/Demo/Dark Mode shots are the current fog-over-fen theme, not Solarized
-- README Users list matches live sites; d-SEAMS docs are no longer doxyYoda
+- README Why/Demo/Dark Mode shots use the fog-over-fen theme instead of Solarized
+- README Users list matches live sites; Doxygen 1.17+ and HTTP preview requirements clarified
+- Demo prints the missing-stylesheet note once per build
+
+### Fixed
+- Keep the theme toggle working on `file://` pages and handle throwing `history.replaceState`
+- Prevent malformed `doxyYoda-theme` query strings from breaking page boot
+- Skip backslash- and tab-split scheme-relative links during theme query carry
+- Narrow stamp-creation error handling to `OSError`
+- Walk to the shell's parent even under PID 1, recognize `ash` as a shell parent, and hash the build token instead of embedding the full build path
 
 ## [0.2.2] - 2026-08-17
 
