@@ -2,7 +2,7 @@
 #+DOWNLOADED: screenshot @ 2021-03-02 01:34:09
 [[file:images/doxyYoda/2021-03-02_01-34-09_screenshot.png]]
 
-A theme for [[http://doxygen.nl/][Doxygen]]. The *only* theme to use [[https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_Grid_Layout][CSS Grid]] and [[https://sass-lang.com/guide][Sass]]. Also uses MathJax 3. Part of my ~yoda~ series of tools.
+A theme for [[https://www.doxygen.nl/index.html][Doxygen]]. The *only* theme to use [[https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_Grid_Layout][CSS Grid]] and [[https://sass-lang.com/guide][Sass]]. Also uses MathJax 3. Part of my ~yoda~ series of tools.
 
 ** Why?
 Have you seen ~doxygen~ HTML? To go from:
@@ -19,17 +19,25 @@ Honestly, nothing captures C++ like Doxygen. Nothing. So inspite of the weird JS
 
 *** Features
 - *CSS Grid layout* with Sass
-- *Dark mode* — toggle button + =prefers-color-scheme= support, kept in =localStorage= or the =doxyYoda-theme= query
-- *Foldable inline code* — =<details>= wrapping with smooth transitions
-- *Copy to clipboard* — one-click code copying on every code block
-- *MathJax 3* — beautiful math rendering
-- *Mermaid* — Doxygen 1.17+ =$mermaidjs= client-side diagrams
-- *Doxygen 1.17 / 1.18* — header tokens match current stock templates
-- *Frosted glass navbar* — sticky, translucent, always visible
-- *Modern admonitions* — color-coded notes, warnings, todos, bugs, and more
-- *Fog-over-fen palette* — sage paper, olive ink, moss, campfire ember
-- *Antics analytics* — same TurtleTech tracker as the other HaoZeke sites
-- *Pixi-managed build* — reproducible builds with =pixi run=
+- *Dark mode* -- toggle button + =prefers-color-scheme= support, kept in =localStorage= or the =doxyYoda-theme= query
+- *Foldable inline code* -- =<details>= wrapping with smooth transitions
+- *Copy to clipboard* -- one-click code copying on every code block
+- *MathJax 3* -- beautiful math rendering
+- *Mermaid* -- Doxygen 1.17+ =$mermaidjs= client-side diagrams
+- *Doxygen 1.17 / 1.18* -- header tokens match current stock templates
+- *Frosted glass navbar* -- sticky, translucent, always visible
+- *Modern admonitions* -- color-coded notes, warnings, todos, bugs, and more
+- *Fog-over-fen palette* -- sage paper, olive ink, moss, campfire ember
+- *Antics analytics* -- same TurtleTech tracker as the other HaoZeke sites
+- *Pixi-managed build* -- reproducible builds with =pixi run=
+- *WCAG 2.2 AA contrast* -- text and ink tokens stay at least 4.5:1 on fog-over-fen surfaces
+- *On this page* -- =#doxyyoda-toc= lists section headings beside the article and marks the section in view
+- *Heading links* -- anchored =h2=, =h3=, and =h4= get a button that copies the section URL
+- *Wide tables* -- =markdownTable=, =doxtable=, and =fieldtable= scroll inside =.table-scroll=
+- *Mobile section drawer* -- =#sidebarToggle= opens =#side-nav= at 900px and below, with a backdrop, Escape, and a Tab trap
+- *Search shortcut* -- =/= or Cmd/Ctrl+K focuses the search field (=src/js/search_keys.js=); Escape closes the results
+- *Inline SVG icons* -- theme toggle, copy button, section menu, and heading links
+- *Consumer slots* -- =doxyyoda:head-extra= after the viewport meta and =doxyyoda:title-links= in the title bar
 
 *** Typography
 - Body: [[https://fonts.google.com/specimen/Source+Serif+4][Source Serif 4]]
@@ -133,6 +141,12 @@ HTML_EXTRA_STYLESHEET  = "doxyYoda/css/doxyYoda.min.css"
 LAYOUT_FILE            = "doxyYoda/xml/doxyYoda.xml"
 #+end_src
 
+*** Optional header slots
+=src/html/header.html= has two consumer comments.
+=doxyyoda:head-extra= is in the document head, directly after the viewport meta.
+=doxyyoda:title-links= is the child of =.title_area__links=, inside =.title_area__start=, beside =#sidebarToggle=.
+Replace either comment with your own markup, or leave it.
+
 *** GitHub Action
 The easiest way to use doxyYoda in CI is with the bundled action:
 #+begin_src yaml
@@ -183,7 +197,7 @@ All build and development tasks are managed via [[https://pixi.sh][pixi]]:
 
 | Task           | Command              | Description                      |
 |----------------+----------------------+----------------------------------|
-| Compile SCSS   | =pixi run compile=   | SCSS → CSS                       |
+| Compile SCSS   | =pixi run compile=   | SCSS -> CSS                       |
 | Contract tests | =pixi run test=      | Run theme contract tests         |
 | Watch mode     | =pixi run watch=     | Recompile on file changes        |
 | Build demo     | =pixi run demo=      | Generate demo documentation site |
@@ -196,23 +210,23 @@ All build and development tasks are managed via [[https://pixi.sh][pixi]]:
 ** SCSS Architecture
 #+begin_example
 src/styles/scss/
-├── main.scss          # Entry point
-├── _variables.scss    # CSS custom properties (light + dark mode)
-├── _base.scss         # Reset and global styles
-├── _fonts.scss        # Font imports (CDN)
-├── _colors.scss       # Color application
-├── _layout.scss       # CSS Grid layout
-├── _typography.scss   # Headings, links, member docs
-├── _code.scss         # Code blocks, syntax, copy button
-├── _doxynav.scss      # Navbar, sidebar, breadcrumbs
-├── _directives.scss   # Admonitions (note, warning, etc.)
-└── _tooltip.scss      # PowerTip tooltips
+|-- main.scss          # Entry point
+|-- _variables.scss    # CSS custom properties (light + dark mode)
+|-- _base.scss         # Reset and global styles
+|-- _fonts.scss        # Font imports (CDN)
+|-- _colors.scss       # Color application
+|-- _layout.scss       # CSS Grid layout
+|-- _typography.scss   # Headings, links, member docs
+|-- _code.scss         # Code blocks, syntax, copy button
+|-- _doxynav.scss      # Navbar, sidebar, breadcrumbs
+|-- _directives.scss   # Admonitions (note, warning, etc.)
+`-- _tooltip.scss      # PowerTip tooltips
 #+end_example
 
 ** Dark Mode
 doxyYoda supports dark mode through two mechanisms:
 1. *Automatic*: respects =prefers-color-scheme: dark= from your OS settings
-2. *Manual toggle*: click the ☾ button in the navbar — =localStorage= on =http:= and =https:= when =getItem= works; the =doxyYoda-theme= query on =file://= and on =http:= and =https:= when =getItem= throws. A click rewrites an existing pair on every origin, and that query then wins.
+2. *Manual toggle*: click the dark-mode button in the navbar. =localStorage= on =http:= and =https:= when =getItem= works; the =doxyYoda-theme= query on =file://= and on =http:= and =https:= when =getItem= throws. A click rewrites an existing pair on every origin, and that query then wins. Light mode shows a moon icon and dark mode shows a sun icon.
 
 The entire color system uses CSS custom properties, so the switch is instant with no flash of unstyled content.
 
@@ -239,9 +253,9 @@ filewatcher -s '**/*.scss' "sass src/styles/scss/main.scss:src/styles/doxyYoda.c
 
 ** Demo
 The =demo/= directory contains a self-contained example project:
-- =demo/src/yoda.hpp= — C++ header exercising all Doxygen constructs
-- =demo/src/mainpage.dox= — Landing page showcasing every visual element
-- =demo/Doxyfile= — Pre-configured to use doxyYoda
+- =demo/src/yoda.hpp= -- C++ header exercising all Doxygen constructs
+- =demo/src/mainpage.dox= -- Landing page showcasing every visual element
+- =demo/Doxyfile= -- Pre-configured to use doxyYoda
 
 Build and preview:
 #+begin_src bash
@@ -262,16 +276,18 @@ nests =#top= inside =#side-nav= (Doxygen's contract) and is a poor fit
 for the title-row grid. Doxygen's =resize.js= splitbar is hidden; the
 grid track owns the sidebar width.
 
+On viewports 900px wide and below, =#sidebarToggle= opens =#side-nav= as a drawer (=is-drawer-open= on the nav and =side-nav-open= on the document element). =#doxyyoda-sidebar-backdrop= covers the rest of the page. The drawer closes on Escape, on the backdrop, on a link inside the nav, and when the window is wider than 900px. Tab stays inside the drawer while it is open. If the page has no =#side-nav=, the toggle stays hidden.
+
 ** Users
 Sites that still ship the doxyYoda HTML theme (most published trees are still
 on an older tarball; the current release is the demo):
 
-- [[https://doxyyoda.rgoswami.me/][doxyYoda demo]] (this theme, =v0.2.2=)
+- [[https://doxyyoda.rgoswami.me/][doxyYoda demo]] (this theme, =v0.3.0=)
 - [[https://eondocs.org/api-cpp/][eOn C++ API]] (sibling of the Sphinx book, =v0.2.2=)
 - [[https://symengine.org/symengine][SymEngine C++ API documentation]]
 - [[https://haozeke.github.io/eigen/][Eigen v3.4.0 (git) unofficial API documentation]]
 - [[https://atomic-solvers.github.io/featom/][featom API documentation]]
-- [[https://haozeke.github.io/GaussJacobiQuad/][GaussJacobiQuad API documentation]]
+- [[https://gjq.rgoswami.me/][GaussJacobiQuad API documentation]]
 
 d-SEAMS developer docs are Sphinx / Shibuya / doxyrest now
 ([[https://docs.dseams.info][docs.dseams.info]]), not this theme.

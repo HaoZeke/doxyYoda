@@ -95,6 +95,32 @@ code {
   font-family: var(--font-mono);
 }
 
+// Inline code pills. Fragments reset these in _code.scss.
+span.tt,
+tt {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  padding: 0.08em 0.35em;
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-primary);
+}
+
+kbd {
+  font-family: var(--font-mono);
+  font-size: 0.8125em;
+  font-weight: 600;
+  line-height: 1;
+  padding: 0.18em 0.45em;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-primary);
+  border-bottom-width: 2px;
+  box-shadow: inset 0 -1px 0 var(--border-subtle);
+}
+
 // --- Links ---
 
 a {
@@ -204,7 +230,7 @@ blockquote {
 // --- Link styling ---
 
 .memItemLeft {
-  color: var(--accent-orange);
+  color: var(--accent-ember-ink);
 }
 
 // --- Member Descriptions ---
@@ -312,11 +338,17 @@ table.memberdecls {
 
 .memitem {
   padding: 0;
-  margin-bottom: 10px;
-  margin-right: 5px;
+  margin-bottom: 1rem;
+  margin-right: 0;
   transition: box-shadow var(--transition-normal);
   display: table !important;
   width: 100%;
+  max-width: 100%;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-primary);
+  box-shadow: var(--shadow-sm);
+  border-collapse: separate;
 }
 
 .memitem.glow {
@@ -336,12 +368,22 @@ table.memberdecls {
 dl.reflist dt {
   border: 1px solid var(--border-primary);
   border-bottom: none;
-  padding: 6px 0;
+  padding: 0.75rem 0.9rem;
   color: var(--text-primary);
   font-weight: bold;
   background-color: var(--bg-secondary);
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
   border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+// The card edge lives on .memitem; drop the inner frame so borders do not stack.
+.memitem > .memproto {
+  border-left: 0;
+  border-right: 0;
+  border-top: 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  box-shadow: none;
+  background-color: var(--bg-secondary);
 }
 
 .overload {
@@ -353,10 +395,17 @@ dl.reflist dt {
 dl.reflist dd {
   border: 1px solid var(--border-primary);
   border-top-width: 0;
-  padding: 6px 10px 2px 10px;
+  padding: 0.85rem 1rem 1rem;
   background-color: var(--bg-primary);
   border-radius: 0 0 var(--radius-md) var(--radius-md);
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
+}
+
+.memitem > .memdoc {
+  border: 0;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  box-shadow: none;
+  background-color: var(--bg-primary);
 }
 
 dl.reflist dt {
@@ -435,9 +484,10 @@ span.mlabels {
 }
 
 span.mlabel {
-  background-color: var(--accent-red);
-  border: 1px solid var(--accent-orange);
-  color: var(--bg-primary);
+  // #ffffff on #b4432f is 5.55:1 in both light and dark.
+  background-color: #b4432f;
+  border: 1px solid #b4432f;
+  color: #ffffff;
   margin-right: 4px;
   padding: 2px 6px;
   border-radius: var(--radius-xl);
@@ -450,7 +500,7 @@ span.mlabel {
 // --- Outlink ---
 
 .outlink {
-  color: var(--accent-orange);
+  color: var(--accent-blue);
 }
 
 // --- Directory tree view ---
@@ -548,41 +598,164 @@ div.directory {
   display: inline-block;
 }
 
-.iconfopen {
-  width: 24px;
-  height: 18px;
-  margin-bottom: 4px;
-  background-image: url("folderopen.png");
-  background-position: 0px -4px;
-  background-repeat: repeat-y;
-  vertical-align: top;
-  display: inline-block;
+// Directory glyphs are inline SVGs so files.html does not request missing PNGs.
+// Doxygen <=1.16 uses .iconfopen / .iconfclosed / .icondoc.
+// Doxygen 1.17+ nests .folder-icon and .doc-icon inside .iconfolder / .icondoc.
+$icon-folder-open-light: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%235c8f6e' d='M1 3.8h4.2L6.4 5.2H15V6.4H1z'/%3E%3Cpath fill='%233f6d52' d='M1.4 6.6 2.5 13h11L14.6 6.6z'/%3E%3C/svg%3E";
+$icon-folder-closed-light: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%236a9a7c' d='M1.5 3.4h3.6l.9 1.1H1.5z'/%3E%3Cpath fill='%233f6d52' d='M1.2 5.1c0-.5.4-.9.9-.9h3.2l1.1 1.2h7.5c.5 0 .9.4.9.9v6.4c0 .5-.4.9-.9.9H2.1c-.5 0-.9-.4-.9-.9V5.1z'/%3E%3C/svg%3E";
+$icon-doc-light: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23eef3ea' stroke='%231a261c' stroke-width='1.1' d='M3.2 1.5h6.2L13.2 5.2V14.2H3.2z'/%3E%3Cpath fill='none' stroke='%231a261c' stroke-width='1.1' d='M9.2 1.7V5.3h3.7'/%3E%3Cpath fill='none' stroke='%233a5a4c' stroke-width='1' d='M5 8.2h6M5 10.4h6M5 12.3h3.6'/%3E%3C/svg%3E";
+$icon-folder-open-dark: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%2390c0a4' d='M1 3.8h4.2L6.4 5.2H15V6.4H1z'/%3E%3Cpath fill='%237aaf92' d='M1.4 6.6 2.5 13h11L14.6 6.6z'/%3E%3C/svg%3E";
+$icon-folder-closed-dark: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23d5e0d4' d='M1.5 3.4h3.6l.9 1.1H1.5z'/%3E%3Cpath fill='%237aaf92' d='M1.2 5.1c0-.5.4-.9.9-.9h3.2l1.1 1.2h7.5c.5 0 .9.4.9.9v6.4c0 .5-.4.9-.9.9H2.1c-.5 0-.9-.4-.9-.9V5.1z'/%3E%3C/svg%3E";
+$icon-doc-dark: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23223028' stroke='%23d5e0d4' stroke-width='1.1' d='M3.2 1.5h6.2L13.2 5.2V14.2H3.2z'/%3E%3Cpath fill='none' stroke='%23d5e0d4' stroke-width='1.1' d='M9.2 1.7V5.3h3.7'/%3E%3Cpath fill='none' stroke='%237aaf92' stroke-width='1' d='M5 8.2h6M5 10.4h6M5 12.3h3.6'/%3E%3C/svg%3E";
+
+@mixin directory-icons($open, $closed, $doc) {
+  .iconfopen,
+  .folder-icon.open {
+    background-image: url($open);
+  }
+
+  .iconfclosed,
+  .folder-icon:not(.open) {
+    background-image: url($closed);
+  }
+
+  .icondoc,
+  .doc-icon {
+    background-image: url($doc);
+  }
 }
 
+.iconfolder,
+.icondoc,
+.iconfopen,
 .iconfclosed {
   width: 24px;
   height: 18px;
   margin-bottom: 4px;
-  background-image: url("folderclosed.png");
-  background-position: 0px -4px;
-  background-repeat: repeat-y;
   vertical-align: top;
   display: inline-block;
+  text-align: center;
 }
 
-.icondoc {
-  width: 24px;
-  height: 18px;
-  margin-bottom: 4px;
-  background-image: url("doc.png");
-  background-position: 0px -4px;
-  background-repeat: repeat-y;
-  vertical-align: top;
+.iconfopen,
+.iconfclosed,
+.icondoc,
+.folder-icon,
+.doc-icon {
+  background-repeat: no-repeat;
+  background-size: 16px 16px;
+  background-position: center;
+}
+
+.folder-icon,
+.doc-icon {
+  width: 16px;
+  height: 16px;
   display: inline-block;
+  vertical-align: middle;
+}
+
+@include directory-icons(
+  $icon-folder-open-light,
+  $icon-folder-closed-light,
+  $icon-doc-light
+);
+
+// A parent that already wraps the 1.17 glyph must not paint a second icon.
+.icondoc:has(.doc-icon),
+.iconfolder:has(.folder-icon) {
+  background-image: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    @include directory-icons(
+      $icon-folder-open-dark,
+      $icon-folder-closed-dark,
+      $icon-doc-dark
+    );
+  }
+}
+
+html.dark,
+html.dark-mode {
+  @include directory-icons(
+    $icon-folder-open-dark,
+    $icon-folder-closed-dark,
+    $icon-doc-dark
+  );
 }
 
 table.directory {
   font: 400 14px var(--font-sans);
+}
+
+// --- Scrollable table region (JS wraps markdown, doxygen, and field tables) ---
+
+.table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  margin: 1rem 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-primary) transparent;
+  background-image:
+    linear-gradient(to right, rgba(26, 38, 28, 0.18), rgba(26, 38, 28, 0)),
+    linear-gradient(to left, rgba(26, 38, 28, 0.18), rgba(26, 38, 28, 0));
+  background-repeat: no-repeat;
+  background-size: 14px 100%, 14px 100%;
+  background-position: left center, right center;
+  box-shadow:
+    inset 12px 0 8px -10px rgba(26, 38, 28, 0.35),
+    inset -12px 0 8px -10px rgba(26, 38, 28, 0.35);
+
+  &:focus-visible {
+    outline: 2px solid var(--search-focus-border);
+    outline-offset: 2px;
+  }
+
+  &::-webkit-scrollbar {
+    height: 8px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: var(--border-primary);
+    border-radius: var(--radius-xl);
+  }
+
+  :is(table.markdownTable, table.doxtable, table.fieldtable) {
+    margin: 0;
+    width: 100%;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .table-scroll {
+    background-image:
+      linear-gradient(to right, rgba(213, 224, 212, 0.22), rgba(213, 224, 212, 0)),
+      linear-gradient(to left, rgba(213, 224, 212, 0.22), rgba(213, 224, 212, 0));
+    box-shadow:
+      inset 12px 0 8px -10px rgba(213, 224, 212, 0.28),
+      inset -12px 0 8px -10px rgba(213, 224, 212, 0.28);
+  }
+}
+
+html.dark .table-scroll,
+html.dark-mode .table-scroll {
+  background-image:
+    linear-gradient(to right, rgba(213, 224, 212, 0.22), rgba(213, 224, 212, 0)),
+    linear-gradient(to left, rgba(213, 224, 212, 0.22), rgba(213, 224, 212, 0));
+  box-shadow:
+    inset 12px 0 8px -10px rgba(213, 224, 212, 0.28),
+    inset -12px 0 8px -10px rgba(213, 224, 212, 0.28);
+}
+
+table.markdownTable,
+table.doxtable,
+table.fieldtable {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-sans);
+  max-width: 100%;
+  width: 100%;
 }
 
 // --- Field table (parameter docs, enum values) ---
@@ -599,15 +772,17 @@ table.fieldtable {
     background: var(--bg-secondary);
     color: var(--text-primary);
     font-family: var(--font-sans);
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     font-weight: 600;
-    padding: 0.5rem 0.75rem;
+    letter-spacing: 0.015em;
+    line-height: 1.35;
+    padding: 0.7rem 0.95rem;
     text-align: left;
     border-bottom: 1px solid var(--border-primary);
   }
 
   td {
-    padding: 0.5rem 0.75rem;
+    padding: 0.65rem 0.95rem;
     font-size: 0.875rem;
     vertical-align: top;
     border-bottom: 1px solid var(--border-subtle);
@@ -634,7 +809,7 @@ table.fieldtable {
 
 table.markdownTable {
   border-collapse: collapse;
-  width: auto;
+  width: 100%;
   margin: 1rem 0;
   border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
@@ -642,15 +817,21 @@ table.markdownTable {
 
   th,
   td {
-    padding: 0.5rem 0.75rem;
+    padding: 0.65rem 0.95rem;
     font-size: 0.875rem;
     border: 1px solid var(--border-subtle);
   }
 
   th {
     background: var(--bg-secondary);
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
     font-weight: 600;
+    letter-spacing: 0.015em;
+    line-height: 1.35;
+    color: var(--text-primary);
     text-align: left;
+    padding: 0.7rem 0.95rem;
   }
 
   tr.markdownTableRowOdd {
@@ -716,7 +897,7 @@ div.toc {
 
     &:hover {
       color: var(--toc-active);
-      background: rgba(38, 139, 210, 0.06);
+      background: var(--menu-hover-bg);
       border-bottom: none;
     }
 
@@ -754,7 +935,21 @@ p.reference {
 .textblock {
   line-height: 1.7;
   margin: 0.75rem 0 1.25rem;
-  max-width: 75ch;
+  max-width: none;
+
+  > p,
+  > ul,
+  > ol,
+  > dl,
+  > blockquote,
+  > h1,
+  > h2,
+  > h3,
+  > h4,
+  > h5,
+  > h6 {
+    max-width: var(--prose-measure);
+  }
 
   p {
     margin: 0.6em 0;
@@ -763,6 +958,45 @@ p.reference {
   > p:first-child {
     margin-top: 0;
   }
+}
+
+// Center the reading measure only when the on-this-page column is absent.
+#doc-content:not(:has(#doxyyoda-toc)) .textblock {
+  > p,
+  > ul,
+  > ol,
+  > dl,
+  > blockquote,
+  > h1,
+  > h2,
+  > h3,
+  > h4,
+  > h5,
+  > h6 {
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+// Diagrams, code, and tables stay full width of the content column.
+.table-scroll,
+table.markdownTable,
+table.doxtable,
+table.fieldtable,
+div.fragment,
+.code-details,
+.memitem,
+.formulaDsp,
+.dynheader,
+.dyncontent {
+  max-width: 100%;
+  width: 100%;
+}
+
+.textblock > p.formulaDsp,
+p.formulaDsp {
+  max-width: 100%;
+  width: 100%;
 }
 
 .compoundTemplParams {
@@ -843,15 +1077,21 @@ table.doxtable {
 
   th,
   td {
-    padding: 0.5rem 0.75rem;
+    padding: 0.65rem 0.95rem;
     border: 1px solid var(--border-subtle);
     font-size: 0.875rem;
   }
 
   th {
     background: var(--bg-secondary);
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
     font-weight: 600;
+    letter-spacing: 0.015em;
+    line-height: 1.35;
+    color: var(--text-primary);
     text-align: left;
+    padding: 0.7rem 0.95rem;
   }
 
   tr:nth-child(even) td {
@@ -867,6 +1107,52 @@ table.doxtable {
 a.anchor {
   display: block;
   scroll-margin-top: 4.5rem;
+}
+
+// Permalink control injected beside headings. a.anchor keeps its scroll offset.
+.heading-anchor {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 0.35rem;
+  padding: 0.1rem 0.35rem;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.8em;
+  font-weight: 600;
+  line-height: 1;
+  vertical-align: middle;
+  cursor: pointer;
+  opacity: 0;
+  border-radius: var(--radius-sm);
+
+  &::before {
+    content: "#";
+  }
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+    color: var(--text-secondary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--search-focus-border);
+    outline-offset: 2px;
+  }
+}
+
+:is(h1, h2, h3, h4, h5, h6):hover .heading-anchor,
+:is(h1, h2, h3, h4, h5, h6):focus-within .heading-anchor {
+  opacity: 1;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .heading-anchor {
+    opacity: 1;
+  }
 }
 
 // Reduced motion

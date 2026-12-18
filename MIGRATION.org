@@ -53,7 +53,7 @@ If your =Doxyfile= has any of these custom settings, remove or comment them out 
 
 #+begin_src conf
 # Remove these if present -- doxyYoda handles them
-# HTML_STYLESHEET        = ...          # doxyYoda uses HTML_EXTRA_STYLESHEET instead
+# HTML_STYLESHEET        = ...          # leave unset; header loads tabs.css and HTML_EXTRA_STYLESHEET
 # HTML_COLORSTYLE_HUE    = ...          # Fog-over-fen palette via CSS custom properties
 # HTML_COLORSTYLE_SAT    = ...
 # HTML_COLORSTYLE_GAMMA  = ...
@@ -98,7 +98,8 @@ If you are migrating from [[https://github.com/jothepro/doxygen-awesome-css][dox
 
 ** Common Pitfalls
 
-- *=HTML_STYLESHEET= vs =HTML_EXTRA_STYLESHEET=*: doxyYoda uses =HTML_EXTRA_STYLESHEET=. Setting =HTML_STYLESHEET= will replace Doxygen's default CSS entirely, which doxyYoda builds upon. Make sure you use =HTML_EXTRA_STYLESHEET=.
+- *=HTML_STYLESHEET= vs =HTML_EXTRA_STYLESHEET=*: doxyYoda does not emit =$stylesheet= and does not link stock =doxygen.css=. The header loads =tabs.css=, then =HTML_EXTRA_STYLESHEET= (=doxyYoda.css= from a git checkout, or =doxyYoda.min.css= from a release tarball). Leave =HTML_STYLESHEET= unset. Setting it replaces that chain with a single sheet.
+- *Fortran*: with =OPTIMIZE_FOR_FORTRAN = YES=, Doxygen labels the =namespaces= tab "Modules". =src/xml/doxyYoda.xml= still declares that tab as =type="namespaces"=.
 - *Doxygen version*: doxyYoda requires Doxygen >= 1.17 (templates tested with 1.18.0). Check with =doxygen --version=.
 - *Tree view*: =GENERATE_TREEVIEW = YES= uses a CSS Grid sidebar. Keep =FULL_SIDEBAR = NO=.
 - *Font loading*: doxyYoda loads fonts from Google Fonts and Hack via CDN. If your documentation is served in an environment without internet access, fonts will fall back to system defaults.

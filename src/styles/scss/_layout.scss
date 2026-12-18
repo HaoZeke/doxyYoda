@@ -1,15 +1,15 @@
 // =============================================================================
-// Layout — rgoswami.me-style adaptive sidebar with CSS Grid
+// Layout - rgoswami.me-style adaptive sidebar with CSS Grid
 // =============================================================================
 //
 // Actual HTML structure (direct children of .grid-contents):
-//   #top              — title area + menus (header.html opens, Doxygen closes)
-//   #doc-content      — .header, .contents/.PageDoc (Doxygen opens, footer.html closes)
-//   .footer/#nav-path — generated-by footer (from footer.html)
-//   .doxyyoda-attrib  — theme attribution strip (from footer.html; sibling of .footer)
+//   #top              - title area + menus (header.html opens, Doxygen closes)
+//   #doc-content      - .header, .contents/.PageDoc (Doxygen opens, footer.html closes)
+//   .footer/#nav-path - generated-by footer (from footer.html)
+//   .doxyyoda-attrib  - theme attribution strip (from footer.html; sibling of .footer)
 //
 // With GENERATE_TREEVIEW = YES, Doxygen also creates:
-//   #side-nav         — tree view sidebar (direct child of .grid-contents)
+//   #side-nav         - tree view sidebar (direct child of .grid-contents)
 // Doxygen 1.18 wraps #doc-content in #container; theme unwraps it.
 
 html {
@@ -106,6 +106,40 @@ body {
   width: 100%;
   margin: 0 auto;
   overflow-x: auto;
+}
+
+// On-this-page rail. Pages with no #doxyyoda-toc (GENERATE_TREEVIEW = NO,
+// for example featom) keep a centered column. Below 1280px the rail is hidden
+// and the existing .contents / .PageDoc centering still applies.
+@media (min-width: 1280px) {
+  #doc-content:has(#doxyyoda-toc) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--toc-width);
+    column-gap: var(--space-6);
+    align-items: start;
+  }
+
+  #doc-content > :not(#doxyyoda-toc) {
+    grid-column: 1;
+    min-width: 0;
+  }
+
+  #doxyyoda-toc {
+    grid-column: 2;
+    grid-row: 1 / -1;
+  }
+}
+
+#doc-content:not(:has(#doxyyoda-toc)) .contents,
+#doc-content:not(:has(#doxyyoda-toc)) .PageDoc {
+  max-width: min(70rem, 100%);
+  margin-inline: auto;
+}
+
+@media (max-width: 1279px) {
+  #doxyyoda-toc {
+    display: none;
+  }
 }
 
 // --- Summary (flex row of quick-links) ---

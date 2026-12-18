@@ -1,7 +1,7 @@
 @use "sass:map";
 
 // =============================================================================
-// Doxygen Directives — Modern Admonitions (Shibuya-style)
+// Doxygen Directives - Modern Admonitions (Shibuya-style)
 // =============================================================================
 
 dl {
@@ -18,13 +18,16 @@ dl.section.DocNodeRTL {
   padding-right: 0;
 }
 
-// Directive styles via @each loop
+// Borders use AA inks. Body text stays --text-primary.
+// --accent-red, --accent-orange, and --accent-magenta are below 4.5:1
+// on #c5d2c0 and on #223028, so these admonitions do not use them.
 $directives: (
   "note": (color: var(--accent-blue), bg: var(--directive-note-bg)),
-  "warning": (color: var(--accent-red), bg: var(--directive-warning-bg)),
-  "attention": (color: var(--accent-red), bg: var(--directive-warning-bg)),
-  "todo": (color: var(--accent-orange), bg: var(--directive-todo-bg)),
-  "bug": (color: var(--accent-magenta), bg: var(--directive-bug-bg)),
+  "remark": (color: var(--accent-ember-ink), bg: var(--directive-remark-bg)),
+  "warning": (color: var(--accent-ember-ink), bg: var(--directive-warning-bg)),
+  "attention": (color: var(--accent-ember-ink), bg: var(--directive-warning-bg)),
+  "todo": (color: var(--accent-ember-ink), bg: var(--directive-todo-bg)),
+  "bug": (color: var(--accent-violet), bg: var(--directive-bug-bg)),
   "deprecated": (color: var(--text-muted), bg: var(--directive-deprecated-bg)),
   "pre": (color: var(--accent-violet), bg: var(--directive-violet-bg)),
   "post": (color: var(--accent-violet), bg: var(--directive-violet-bg)),
@@ -39,6 +42,7 @@ $directives: (
     border-left: 3px solid #{map.get($props, color)};
     border-radius: 0 var(--radius-md) var(--radius-md) 0;
     background: #{map.get($props, bg)};
+    color: var(--text-primary);
   }
 
   dl.#{$name}.DocNodeRTL {

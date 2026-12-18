@@ -1,7 +1,7 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "doxyYoda",
-  "description": "Sphinx-free Doxygen XML to static HTML documentation generator with llms.txt, robots.txt, and sitemap output.",
+  "description": "Modern editorial HTML5/CSS theme for Doxygen 1.17 and newer, with a fog-over-fen palette, dark mode, and CSS Grid layout.",
   "excludeFolders": [
     "demo",
     "images",

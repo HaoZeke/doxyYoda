@@ -7,6 +7,7 @@ These tests drive real repo files (not reimplemented fixtures). Run from repo ro
 from __future__ import annotations
 
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -18,6 +19,376 @@ HEADER = ROOT / "src" / "html" / "header.html"
 FOOTER = ROOT / "src" / "html" / "footer.html"
 VERSION = (ROOT / "version.txt").read_text(encoding="utf-8").strip()
 THEME_PREF_JS = ROOT / "src" / "js" / "theme_pref.js"
+SEARCH_KEYS_JS = ROOT / "src" / "js" / "search_keys.js"
+VARIABLES_SCSS = ROOT / "src" / "styles" / "scss" / "_variables.scss"
+SCSS_ROOT = ROOT / "src" / "styles" / "scss"
+
+_VAR_REF = re.compile(r"var\(\s*(--[A-Za-z0-9_-]+)\s*\)")
+_HEX_VALUE = re.compile(r"#[0-9a-fA-F]{3,8}")
+_PNG_URL = re.compile(r"url\([^)]*\.png", re.IGNORECASE)
+_SPAN_TT = re.compile(r"span\s*\.\s*tt\b")
+_KBD = re.compile(r"(?<![\w-])kbd(?![\w-])")
+_MENU_OPEN = re.compile(
+    r"#top\s*:\s*has\(\s*#main-menu-state\s*:\s*checked\s*\)\s+#main-menu"
+)
+
+_TEXT_INKS = (
+    "--text-primary",
+    "--text-secondary",
+    "--text-muted",
+    "--accent-blue",
+    "--accent-violet",
+    "--accent-cyan",
+    "--accent-ember-ink",
+)
+_LIGHT_SURFACES = (
+    "--bg-primary",
+    "--bg-secondary",
+    "--bg-surface",
+    "--menu-hover-bg",
+)
+_DARK_SURFACES = (
+    "--bg-primary",
+    "--bg-secondary",
+    "--bg-surface",
+)
+_LIGHT_CODE = (
+    "--code-text",
+    "--code-comment",
+    "--code-keyword",
+    "--code-keywordtype",
+    "--code-keywordflow",
+    "--code-stringliteral",
+    "--code-charliteral",
+    "--code-link",
+    "--code-preprocessor",
+)
+_DARK_CODE = (
+    "--code-text",
+    "--code-comment",
+    "--code-keyword",
+    "--code-link",
+)
+
+
+def _strip_scss_comments(text):
+    """Drop // and /* */ comments. Quoted strings, including data URIs, stay."""
+    out = []
+    i = 0
+    n = len(text)
+    while i < n:
+        if text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            i = n if end < 0 else end + 2
+            out.append(" ")
+            continue
+        if text.startswith("//", i):
+            end = text.find("\n", i)
+            i = n if end < 0 else end
+            out.append(" ")
+            continue
+        if text[i] in "\"'":
+            quote = text[i]
+            out.append(text[i])
+            i += 1
+            while i < n:
+                out.append(text[i])
+                if text[i] == "\\":
+                    i += 1
+                    if i < n:
+                        out.append(text[i])
+                    i += 1
+                    continue
+                if text[i] == quote:
+                    i += 1
+                    break
+                i += 1
+            continue
+        out.append(text[i])
+        i += 1
+    return "".join(out)
+
+
+def _mask_strings(text):
+    """Blank quoted interiors so braces inside urls are not blocks."""
+    chars = list(text)
+    i = 0
+    n = len(text)
+    while i < n:
+        if text[i] not in "\"'":
+            i += 1
+            continue
+        quote = text[i]
+        i += 1
+        while i < n:
+            if text[i] == "\\":
+                if text[i] != "\n":
+                    chars[i] = " "
+                i += 1
+                if i < n and text[i] != "\n":
+                    chars[i] = " "
+                if i < n:
+                    i += 1
+                continue
+            if text[i] == quote:
+                i += 1
+                break
+            if text[i] != "\n":
+                chars[i] = " "
+            i += 1
+    return "".join(chars)
+
+
+def _scss_blocks(text):
+    """Return (selector, body, open_index, close_index) for each `{...}` block."""
+    source = _strip_scss_comments(text)
+    masked = _mask_strings(source)
+    blocks = []
+    stack = []
+    i = 0
+    n = len(source)
+    while i < n:
+        if masked.startswith("#{", i):
+            nest = 1
+            i += 2
+            while i < n and nest:
+                if masked.startswith("#{", i):
+                    nest += 1
+                    i += 2
+                    continue
+                if masked[i] == "{":
+                    nest += 1
+                elif masked[i] == "}":
+                    nest -= 1
+                i += 1
+            continue
+        if masked[i] == "{":
+            stack.append(i)
+            i += 1
+            continue
+        if masked[i] == "}":
+            if not stack:
+                raise AssertionError("unbalanced } in SCSS")
+            open_i = stack.pop()
+            j = open_i - 1
+            while j >= 0 and masked[j] not in "{};":
+                j -= 1
+            selector = source[j + 1:open_i].strip()
+            body = source[open_i + 1:i]
+            blocks.append((selector, body, open_i, i))
+            i += 1
+            continue
+        i += 1
+    if stack:
+        raise AssertionError("unbalanced { in SCSS")
+    return blocks
+
+
+def _top_level_parts(body):
+    """Declaration texts at brace depth 0. Nested rules and #{ } stay intact."""
+    source = _strip_scss_comments(body)
+    masked = _mask_strings(source)
+    parts = []
+    buf = []
+    depth = 0
+    i = 0
+    n = len(source)
+    while i < n:
+        if depth == 0 and masked.startswith("#{", i):
+            nest = 1
+            buf.append(source[i:i + 2])
+            i += 2
+            while i < n and nest:
+                if masked.startswith("#{", i):
+                    buf.append(source[i:i + 2])
+                    nest += 1
+                    i += 2
+                    continue
+                buf.append(source[i])
+                if masked[i] == "{":
+                    nest += 1
+                elif masked[i] == "}":
+                    nest -= 1
+                i += 1
+            continue
+        ch = masked[i]
+        if ch == "{":
+            depth += 1
+            i += 1
+            continue
+        if ch == "}":
+            if depth:
+                depth -= 1
+            i += 1
+            continue
+        if ch == ";" and depth == 0:
+            parts.append("".join(buf))
+            buf = []
+            i += 1
+            continue
+        if depth == 0:
+            buf.append(source[i])
+        i += 1
+    tail = "".join(buf).strip()
+    if tail:
+        parts.append(tail)
+    return parts
+
+
+def _declarations(body):
+    decls = {}
+    for part in _top_level_parts(body):
+        if ":" not in part:
+            continue
+        name, value = part.split(":", 1)
+        name = "".join(name.split())
+        if name == "color-scheme" or re.fullmatch(r"--[A-Za-z0-9_-]+", name):
+            decls[name] = " ".join(value.split())
+    return decls
+
+
+def _depth0_text(body):
+    return ";".join(_top_level_parts(body))
+
+
+def _compact_selector(selector):
+    return re.sub(r"\s+", "", selector)
+
+
+def _parse_variable_scopes(text):
+    """Light :root, dark media :root:not(.light), and html.dark / html.dark-mode."""
+    blocks = _scss_blocks(text)
+    media = []
+    roots = []
+    inners = []
+    classed = []
+    for selector, body, open_i, close_i in blocks:
+        compact = _compact_selector(selector)
+        if compact == "@media(prefers-color-scheme:dark)":
+            media.append((open_i, close_i))
+        elif compact == ":root":
+            roots.append((body, open_i))
+        elif compact == ":root:not(.light)":
+            inners.append((body, open_i))
+        elif compact in {"html.dark,html.dark-mode", "html.dark-mode,html.dark"}:
+            classed.append(body)
+    assert len(media) == 1, "expected one prefers-color-scheme: dark block"
+    assert len(roots) == 1, "expected one light :root block"
+    assert len(inners) == 1, "expected one :root:not(.light) block"
+    assert len(classed) == 1, "expected one html.dark, html.dark-mode block"
+    media_open, media_close = media[0]
+    inner_body, inner_open = inners[0]
+    assert media_open < inner_open < media_close, (
+        ":root:not(.light) must sit inside @media (prefers-color-scheme: dark)"
+    )
+    light_body, light_open = roots[0]
+    assert not media_open < light_open < media_close
+    return (
+        _declarations(light_body),
+        _declarations(inner_body),
+        _declarations(classed[0]),
+    )
+
+
+def _norm_decl(value):
+    text = " ".join(value.split())
+    text = re.sub(r"\s*,\s*", ",", text)
+
+    def lower_hex(match):
+        return "#" + match.group(1).lower()
+
+    return re.sub(r"#([0-9a-fA-F]{3,8})(?![0-9a-fA-F])", lower_hex, text)
+
+
+def _hex_color(value):
+    text = " ".join(value.split()).lower()
+    match = re.fullmatch(r"#([0-9a-f]{3}|[0-9a-f]{6})", text)
+    assert match, f"expected a hex color, got {value!r}"
+    digits = match.group(1)
+    if len(digits) == 3:
+        digits = "".join(ch * 2 for ch in digits)
+    return "#" + digits
+
+
+def _resolve_color(scope, name, base=None):
+    merged = {}
+    if base:
+        merged.update(base)
+    merged.update(scope)
+    seen = []
+    current = name
+    while True:
+        if current not in merged:
+            chain = " -> ".join(seen + [current])
+            raise AssertionError(f"missing token {chain}")
+        value = merged[current].strip()
+        match = _VAR_REF.fullmatch(value)
+        if match is None:
+            return value
+        assert current not in seen, f"cycle in {current}"
+        seen.append(current)
+        current = match.group(1)
+
+
+def _relative_luminance(hex_color):
+    """WCAG 2.1 sRGB relative luminance. hex_color is #rrggbb."""
+    digits = hex_color[1:]
+    channels = (
+        int(digits[0:2], 16),
+        int(digits[2:4], 16),
+        int(digits[4:6], 16),
+    )
+
+    def linear(value):
+        unit = value / 255.0
+        if unit <= 0.04045:
+            return unit / 12.92
+        return math.pow((unit + 0.055) / 1.055, 2.4)
+
+    red, green, blue = (linear(channel) for channel in channels)
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+def _contrast_ratio(foreground, background):
+    lighter = _relative_luminance(foreground)
+    darker = _relative_luminance(background)
+    if lighter < darker:
+        lighter, darker = darker, lighter
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+def _assert_contrast(scope, base, fg_names, bg_names, minimum, label):
+    for fg_name in fg_names:
+        for bg_name in bg_names:
+            fg = _hex_color(_resolve_color(scope, fg_name, base))
+            bg = _hex_color(_resolve_color(scope, bg_name, base))
+            ratio = _contrast_ratio(fg, bg)
+            assert ratio >= minimum, (
+                f"{label}: {fg_name} {fg} on {bg_name} {bg} "
+                f"is {ratio:.3f}:1, need {minimum:.1f}:1"
+            )
+
+
+def _active_scss_paths():
+    main = (SCSS_ROOT / "main.scss").read_text(encoding="utf-8")
+    paths = []
+    for name in re.findall(r'@use\s+"([^"]+)"', main):
+        partial = SCSS_ROOT / f"_{name}.scss"
+        plain = SCSS_ROOT / f"{name}.scss"
+        if partial.is_file():
+            paths.append(partial)
+        elif plain.is_file():
+            paths.append(plain)
+        else:
+            raise AssertionError(f"active partial missing for @use {name}")
+    return paths
+
+
+def _rule_sets_font_mono(text, token):
+    for selector, body, _open, _close in _scss_blocks(text):
+        if token.search(selector) and "var(--font-mono)" in _depth0_text(body):
+            return True
+    return False
 
 
 def test_version_txt_semver():
@@ -1033,6 +1404,159 @@ def test_readme_and_doxyfile_reject_doxygen_1_9_1_and_file_urls():
     doxy = (ROOT / "demo" / "Doxyfile").read_text(encoding="utf-8")
     assert "Doxygen 1.9.1 is unsupported" in doxy, "Doxyfile missing 1.9.1 note"
     assert "1.17" in doxy, "Doxyfile missing 1.17 floor"
+
+
+def test_wcag_aa_tokens_from_variables_scss():
+    """Light :root and both dark scopes meet WCAG 2.1 contrast and identity locks.
+
+    Contrast is the WCAG 2.1 sRGB relative-luminance ratio. The two dark
+    blocks must carry the same custom properties.
+    """
+    light, media, classed = _parse_variable_scopes(
+        VARIABLES_SCSS.read_text(encoding="utf-8")
+    )
+    assert light.get("color-scheme") == "light", light.get("color-scheme")
+    assert media.get("color-scheme") == "dark", media.get("color-scheme")
+    assert classed.get("color-scheme") == "dark", classed.get("color-scheme")
+
+    media_keys = {key for key in media if key.startswith("--")}
+    class_keys = {key for key in classed if key.startswith("--")}
+    only_media = sorted(media_keys - class_keys)
+    only_class = sorted(class_keys - media_keys)
+    assert media_keys == class_keys, (
+        f"dark token sets differ; media only {only_media}; class only {only_class}"
+    )
+    for name in sorted(media_keys):
+        left = _norm_decl(media[name])
+        right = _norm_decl(classed[name])
+        assert left == right, f"{name}: {left!r} != {right!r}"
+        if _HEX_VALUE.search(left) or _HEX_VALUE.search(right):
+            assert _HEX_VALUE.findall(left) == _HEX_VALUE.findall(right), name
+
+    assert "--bg-primary" in light and _hex_color(light["--bg-primary"]) == "#e4ebe0"
+    assert "--accent-ember" in light and _hex_color(light["--accent-ember"]) == "#d4782a"
+    assert "--accent-moss" in light and _hex_color(light["--accent-moss"]) == "#3f6d52"
+    for label, scope in (("prefers-color-scheme", media), ("html.dark", classed)):
+        assert "--bg-primary" in scope, label
+        assert _hex_color(scope["--bg-primary"]) == "#121a16", label
+        assert _hex_color(_resolve_color(scope, "--accent-ember", light)) == "#d4782a", label
+        assert _hex_color(_resolve_color(scope, "--accent-moss", light)) == "#3f6d52", label
+        _assert_contrast(scope, light, _TEXT_INKS, _DARK_SURFACES, 4.5, label)
+        _assert_contrast(scope, light, ("--toc-active",), ("--toc-bg",), 4.5, label)
+        _assert_contrast(scope, light, _DARK_CODE, ("--code-bg",), 4.5, label)
+        _assert_contrast(
+            scope, light, ("--search-focus-border",), ("--search-bg",), 3.0, label
+        )
+
+    _assert_contrast(light, None, _TEXT_INKS, _LIGHT_SURFACES, 4.5, "light")
+    _assert_contrast(light, None, ("--toc-active",), ("--toc-bg",), 4.5, "light")
+    _assert_contrast(light, None, _LIGHT_CODE, ("--code-bg",), 4.5, "light")
+    _assert_contrast(
+        light, None, ("--search-focus-border",), ("--search-bg",), 3.0, "light"
+    )
+
+
+def test_span_tt_and_kbd_styled():
+    """Active partials (main.scss @use targets) style span.tt and kbd in mono."""
+    paths = _active_scss_paths()
+    blob = "\n".join(path.read_text(encoding="utf-8") for path in paths)
+    assert _SPAN_TT.search(blob), "span.tt missing from active SCSS partials"
+    assert _KBD.search(blob), "kbd missing from active SCSS partials"
+    assert any(_rule_sets_font_mono(path.read_text(encoding="utf-8"), _SPAN_TT) for path in paths), (
+        "span.tt must set var(--font-mono)"
+    )
+    assert any(_rule_sets_font_mono(path.read_text(encoding="utf-8"), _KBD) for path in paths), (
+        "kbd must set var(--font-mono)"
+    )
+
+
+def test_scss_has_no_png_urls():
+    """Directory icons are inline SVG. No SCSS url() may still point at a png."""
+    offenders = []
+    for path in sorted(SCSS_ROOT.rglob("*.scss")):
+        if _PNG_URL.search(path.read_text(encoding="utf-8")):
+            offenders.append(str(path.relative_to(ROOT)))
+    assert not offenders, "png url() references remain: " + ", ".join(offenders)
+    typo = (SCSS_ROOT / "_typography.scss").read_text(encoding="utf-8")
+    assert "data:image/svg+xml" in typo and "background-image: url(" in typo, (
+        "_typography.scss directory icons must use data:image/svg+xml"
+    )
+    for selector in (".iconfopen", ".iconfclosed", ".icondoc"):
+        assert selector in typo, selector
+
+
+def test_doxygen_home_link_is_canonical():
+    """Footer and readme cite https://www.doxygen.nl/index.html only."""
+    canonical = "https://www.doxygen.nl/index.html"
+    banned = ("https://www.doxygen.org/index.html", "http://doxygen.nl/")
+    for rel in ("src/html/footer.html", "readme.org"):
+        text = (ROOT / rel).read_text(encoding="utf-8")
+        assert canonical in text, f"{rel} missing {canonical}"
+        for bad in banned:
+            assert bad not in text, f"{rel} contains {bad}"
+
+
+def test_attrib_has_no_nested_div_and_antics_single():
+    """One Antics script, consumer slots, and a footer attrib with no nested div."""
+    header = HEADER.read_text(encoding="utf-8")
+    script = '<script defer src="https://antics-api.turtletech.us/antics.js"></script>'
+    assert header.count(script) == 1, header.count(script)
+    assert "<!-- doxyyoda:head-extra -->" in header, "missing doxyyoda:head-extra"
+    assert "<!-- doxyyoda:title-links -->" in header, "missing doxyyoda:title-links"
+    footer = FOOTER.read_text(encoding="utf-8")
+    start = footer.find('<div class="doxyyoda-attrib"')
+    assert start != -1, "doxyyoda-attrib missing"
+    end = footer.find("</div>", start)
+    assert end != -1, "doxyyoda-attrib never closes"
+    chunk = footer[start:end + len("</div>")]
+    assert chunk.count("<div") == 1, chunk.count("<div")
+
+
+def test_v030_interactive_dom_and_css_contracts():
+    """On-this-page TOC, drawer, table scroll, and heading anchors are wired."""
+    header = HEADER.read_text(encoding="utf-8")
+    scss = "\n".join(
+        path.read_text(encoding="utf-8") for path in sorted(SCSS_ROOT.rglob("*.scss"))
+    )
+    wires = (
+        ("doxyyoda-toc", "#doxyyoda-toc"),
+        ("sidebarToggle", "#sidebarToggle"),
+        ("doxyyoda-sidebar-backdrop", "#doxyyoda-sidebar-backdrop"),
+        ("table-scroll", ".table-scroll"),
+        ("heading-anchor", ".heading-anchor"),
+        ("is-drawer-open", ".is-drawer-open"),
+    )
+    for html_token, css_token in wires:
+        assert html_token in header, html_token
+        assert css_token in scss, css_token
+    nav = (SCSS_ROOT / "_doxynav.scss").read_text(encoding="utf-8")
+    assert _MENU_OPEN.search(nav), (
+        "missing #top:has(#main-menu-state:checked) #main-menu"
+    )
+
+
+def test_search_keys_js_unit_and_embedded():
+    """search_keys.js is embedded verbatim and focuses search from the right keys."""
+    assert SEARCH_KEYS_JS.is_file(), SEARCH_KEYS_JS
+    js = SEARCH_KEYS_JS.read_text(encoding="utf-8").replace("\r\n", "\n").strip()
+    header = HEADER.read_text(encoding="utf-8").replace("\r\n", "\n")
+    assert js in header, "header.html must embed src/js/search_keys.js verbatim"
+    script = f"""
+const m = require({SEARCH_KEYS_JS.as_posix()!r});
+const assert = (c, msg) => {{ if (!c) {{ console.error(msg); process.exit(1); }} }};
+const fn = m.searchKeyAction;
+assert(typeof fn === "function", "searchKeyAction export missing");
+assert(fn("/", false, "BODY", false) === "focus", "slash focuses");
+assert(fn("k", true, "DIV", false) === "focus", "modified k focuses");
+assert(fn("/", false, "INPUT", false) === null, "input ignores slash");
+assert(fn("/", false, "TEXTAREA", false) === null, "textarea ignores slash");
+assert(fn("/", false, "DIV", true) === null, "editable ignores slash");
+assert(fn("a", false, "BODY", false) === null, "other keys ignore");
+console.log("search keys ok");
+"""
+    r = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "search keys ok" in r.stdout
 
 
 if __name__ == "__main__":
