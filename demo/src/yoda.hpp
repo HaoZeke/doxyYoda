@@ -7,7 +7,7 @@
  * member documentation, templates, and more.
  *
  * @author Rohit Goswami
- * @version 0.2.3
+ * @version 0.3.0
  * @date 2024
  * @copyright Apache License 2.0
  */
