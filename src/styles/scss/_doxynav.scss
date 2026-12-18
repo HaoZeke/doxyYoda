@@ -54,7 +54,7 @@
   gap: 0.35rem 0.75rem;
   min-width: 0;
   font-family: var(--font-sans);
-  font-size: 0.875rem;
+  font-size: 0.95rem;
   font-weight: 600;
 
   a {
@@ -127,7 +127,7 @@
 
 .project_brief {
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   white-space: nowrap;
 }
 
@@ -226,7 +226,7 @@ ul.sm-dox {
       display: block;
       padding: 0.5rem 0.75rem;
       font-family: var(--font-sans);
-      font-size: 0.875rem;
+      font-size: 0.95rem;
       color: var(--menu-text);
       text-decoration: none;
       border-bottom: none;
@@ -493,7 +493,7 @@ ul.sm-dox {
       line-height: 1.7;
       text-rendering: optimizeLegibility;
       font-family: var(--font-sans);
-      font-size: 0.9rem;
+      font-size: 0.95rem;
       font-feature-settings: "liga", "tnum", "case", "calt", "zero", "ss01", "locl";
       margin-left: 0;
       height: auto;
@@ -549,7 +549,7 @@ ul.sm-dox {
 #doxyyoda-toc {
   display: none;
   font-family: "Source Sans 3", "Segoe UI", sans-serif;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.45;
   background: var(--toc-bg);
   border: 1px solid var(--toc-border);
@@ -565,7 +565,7 @@ ul.sm-dox {
 
   .doxyyoda-toc__title {
     margin: 0 0 0.55rem;
-    font-size: 0.72rem;
+    font-size: 0.78rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -759,6 +759,82 @@ ul.sm-dox {
   display: inline-flex;
   align-items: center;
   gap: 0.3em;
+}
+
+// Same full-width bar as .doxyyoda-attrib. The grid area lives in _layout.scss.
+nav[aria-label="Site services"] {
+  width: 100%;
+  max-width: none;
+  margin: 0 !important;
+  padding: 1.1rem var(--space-5);
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-secondary);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+
+  a {
+    color: var(--text-secondary);
+    border-bottom: none;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--accent-blue);
+      border-bottom: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--search-focus-border);
+      outline-offset: 2px;
+    }
+  }
+
+  img,
+  svg {
+    display: inline-block;
+    width: auto;
+    vertical-align: middle;
+  }
+
+  img {
+    height: 36px;
+  }
+}
+
+.sembr-toggle {
+  appearance: none;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-primary);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--search-focus-border);
+    outline-offset: 2px;
+  }
+}
+
+html.sembr-on .sembr-toggle,
+body.sembr-on .sembr-toggle {
+  border-color: var(--accent-ember-ink);
+  color: var(--accent-ember-ink);
+  background: var(--bg-surface);
 }
 
 // --- Responsive breakpoints ---

@@ -94,7 +94,10 @@ body {
   grid-area: foot;
 }
 
-.doxyyoda-attrib {
+// Consumer sites emit <nav aria-label="Site services"> as a grid child.
+// Without this area it auto-places into the 16rem sidebar column.
+.doxyyoda-attrib,
+nav[aria-label="Site services"] {
   grid-area: attrib;
 }
 

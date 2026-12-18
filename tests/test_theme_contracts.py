@@ -1559,6 +1559,153 @@ console.log("search keys ok");
     assert "search keys ok" in r.stdout
 
 
+def _rem_font_size(body):
+    """Last top-level rem font-size in a SCSS block, or None."""
+    found = None
+    for part in _top_level_parts(body):
+        match = re.search(r"font-size\s*:\s*([0-9]*\.?[0-9]+)rem\b", part)
+        if match:
+            found = float(match.group(1))
+    return found
+
+
+def _parent_selectors(blocks, open_i, close_i):
+    return [sel for sel, _body, start, end in blocks if start < open_i and close_i < end]
+
+
+def test_v031_site_services_share_attrib_grid_area():
+    """A consumer site-services nav is a grid child and must use the attrib row."""
+    layout = (SCSS_ROOT / "_layout.scss").read_text(encoding="utf-8")
+    found = False
+    for sel, body, _open, _close in _scss_blocks(layout):
+        if "doxyyoda-attrib" not in sel or 'aria-label="Site services"' not in sel:
+            continue
+        if re.search(r"grid-area\s*:\s*attrib\b", _depth0_text(body)):
+            found = True
+    assert found, 'nav[aria-label="Site services"] must share grid-area: attrib'
+
+
+def test_v031_body_code_and_table_type_scale():
+    """Body stays at least 1.1rem. Code and table text stay at least 0.9rem."""
+    typo = (SCSS_ROOT / "_typography.scss").read_text(encoding="utf-8")
+    code = (SCSS_ROOT / "_code.scss").read_text(encoding="utf-8")
+    typo_blocks = _scss_blocks(typo)
+    body_size = None
+    prose = {}
+    for sel, body, _open, _close in typo_blocks:
+        name = sel.strip()
+        if name == "body":
+            body_size = _rem_font_size(body)
+        if name in {".textblock", ".contents"}:
+            prose[name] = _rem_font_size(body)
+    assert body_size is not None and body_size >= 1.1, body_size
+    assert prose.get(".textblock", 0) >= 1.1, prose
+    assert prose.get(".contents", 0) >= 1.1, prose
+
+    code_blocks = _scss_blocks(code)
+    seen = {}
+    for sel, body, _open, _close in code_blocks:
+        name = sel.strip()
+        if name not in {"pre.fragment", "&.line", "summary"}:
+            continue
+        size = _rem_font_size(body)
+        if size is None:
+            continue
+        assert size >= 0.9, f"{name} is {size}rem"
+        seen[name] = size
+    assert set(seen) >= {"pre.fragment", "&.line", "summary"}, seen
+
+    table_size = None
+    td_sizes = []
+    for sel, body, open_i, close_i in typo_blocks:
+        if _compact_selector(sel) == "table.markdownTable,table.doxtable,table.fieldtable":
+            table_size = _rem_font_size(body)
+        parents = " ".join(_parent_selectors(typo_blocks, open_i, close_i))
+        if not any(token in parents for token in ("markdownTable", "doxtable", "fieldtable")):
+            continue
+        bits = [re.sub(r"\s+", " ", bit).strip() for bit in sel.split(",")]
+        size = _rem_font_size(body)
+        if size is None or "td" not in bits:
+            continue
+        td_sizes.append(size)
+        assert size >= 0.9, f"{sel.strip()} is {size}rem"
+    assert table_size is not None and table_size >= 0.9, table_size
+    assert td_sizes, "table td font-size missing"
+
+
+def test_v031_heading_anchor_has_no_hash_pseudo():
+    """header.html already paints ICON_LINK inside .heading-anchor."""
+    typo = (SCSS_ROOT / "_typography.scss").read_text(encoding="utf-8")
+    header = HEADER.read_text(encoding="utf-8")
+    assert "ICON_LINK" in header
+    assert "heading-anchor" in header
+    stripped = _strip_scss_comments(typo)
+    assert not re.search(r"content\s*:\s*[\"']#", stripped), stripped
+    blocks = _scss_blocks(typo)
+    for sel, body, open_i, close_i in blocks:
+        chain = " ".join(_parent_selectors(blocks, open_i, close_i) + [sel])
+        if "heading-anchor" in chain and "before" in chain:
+            assert not re.search(r"content\s*:\s*[\"']#", _depth0_text(body)), chain
+
+
+def test_v031_code_details_summary_list_style_none():
+    """Hide the native disclosure marker so the custom triangle is the only one."""
+    code = (SCSS_ROOT / "_code.scss").read_text(encoding="utf-8")
+    blocks = _scss_blocks(code)
+    found = False
+    for sel, body, open_i, close_i in blocks:
+        parents = " ".join(_parent_selectors(blocks, open_i, close_i))
+        if "code-details" not in parents or sel.strip() != "summary":
+            continue
+        assert re.search(r"list-style\s*:\s*none\b", _depth0_text(body)), body
+        found = True
+    assert found, ".code-details summary must set list-style: none"
+
+
+def test_v031_inline_badge_images_are_not_forced_block():
+    """Shields inside links, headings, and badge rows stay inline-block."""
+    base = (SCSS_ROOT / "_base.scss").read_text(encoding="utf-8")
+    inline = False
+    for sel, body, _open, _close in _scss_blocks(base):
+        if "img" not in sel and "svg" not in sel:
+            continue
+        if not re.search(r"display\s*:\s*inline-block", _depth0_text(body)):
+            continue
+        if any(
+            token in sel
+            for token in (" a", "a,", "h1", ".title", "doxyyoda-badges", "headertitle", "aria-label")
+        ):
+            inline = True
+    assert inline, "inline badge images must set display: inline-block"
+
+
+def test_v031_hero_and_metrics_are_active():
+    """Hero and metric rules ship through main.scss, not an unused partial."""
+    main = (SCSS_ROOT / "main.scss").read_text(encoding="utf-8")
+    assert re.search(r'@use\s+"hero"\s*;', main)
+    paths = _active_scss_paths()
+    hero_paths = [path for path in paths if path.name == "_hero.scss"]
+    assert hero_paths, "main.scss must @use hero"
+    hero = hero_paths[0].read_text(encoding="utf-8")
+    for token in (
+        ".doxyyoda-hero",
+        ".doxyyoda-hero__media",
+        ".doxyyoda-metrics",
+        ".doxyyoda-metric__value",
+        ".doxyyoda-metric__label",
+    ):
+        assert token in hero, token
+    blob = "\n".join(path.read_text(encoding="utf-8") for path in paths)
+    assert ".doxyyoda-hero" in blob
+    assert ".doxyyoda-metrics" in blob
+
+
+def test_v031_header_loads_snapper_sembr():
+    """Snapper sembr.js is deferred in header.html so footer .sembr-toggle works."""
+    header = HEADER.read_text(encoding="utf-8")
+    assert '<script defer src="https://snapper.turtletech.us/sembr.js"></script>' in header
+
+
 if __name__ == "__main__":
     # Minimal runner without pytest dependency
     failed = 0

@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-18
+
+### Added
+- `.doxyyoda-hero`, `.doxyyoda-metrics`, and `.doxyyoda-badges` for publication pages
+- Full-width `nav[aria-label="Site services"]` bar and a `.sembr-toggle` pill
+
+### Changed
+- Body type is 1.125rem with a 1.72 line-height, and headings, tables, code, and nav chrome are larger
+
+### Fixed
+- Inline shields stay on the text line instead of stacking as block images
+- Heading permalinks no longer draw a hash next to the link icon
+- Folded code summaries no longer show a second disclosure triangle
+- Site-services footer nav uses the full-width attribution row
+
 ## [0.3.0] - 2026-12-18
 
 ### Added
@@ -157,7 +172,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - MathJax 3 support in header
 - Basic project structure and README
 
-[Unreleased]: https://github.com/HaoZeke/doxyYoda/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/HaoZeke/doxyYoda/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/HaoZeke/doxyYoda/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/HaoZeke/doxyYoda/compare/v0.2.3...v0.3.0
 [0.2.3]: https://github.com/HaoZeke/doxyYoda/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/HaoZeke/doxyYoda/compare/v0.2.1...v0.2.2
