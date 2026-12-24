@@ -55,6 +55,15 @@ pixi run demo      # Build the demo site
 pixi run serve     # Serve on localhost:8000
 #+end_src
 
+Open =demo/build/html/index.html= or visit the [[https://doxyyoda.rgoswami.me/][published demo]].
+Follow [[https://doxyyoda.rgoswami.me/topics.html][Topics]] to [[https://doxyyoda.rgoswami.me/group__shapes.html][Geometry Shapes]] and open [[https://doxyyoda.rgoswami.me/classgeometry_1_1Circle.html][Circle]]. Check that a
+member link takes you to its description and that the same member
+stays readable when you switch to dark mode. On a narrow screen, use
+the keyboard to open the navigation drawer and return to the class.
+
+If Topics is missing, check the Doxygen version and the generated
+=topics.html= in the output directory.
+
 *** Requirements
 Doxygen 1.9.1 is unsupported. doxyYoda needs *Doxygen 1.17 or newer*
 (=pixi.lock= pins =1.17.0=). On 1.9.1 the demo Doxyfile's
