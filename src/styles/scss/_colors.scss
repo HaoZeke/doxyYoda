@@ -1,5 +1,10 @@
-// Color application — dark mode handled entirely by CSS custom properties in _variables.scss
+// Color application. Dark mode tokens live in _variables.scss.
 html {
   background-color: var(--bg-primary);
   color: var(--text-primary);
+}
+
+// Explicit light toggle overrides a dark OS preference for scrollbars and controls.
+html.light:not(.dark):not(.dark-mode) {
+  color-scheme: light;
 }

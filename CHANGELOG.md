@@ -7,6 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-18
+
+### Added
+- `.doxyyoda-hero`, `.doxyyoda-metrics`, and `.doxyyoda-badges` for publication pages
+- Full-width `nav[aria-label="Site services"]` bar and a `.sembr-toggle` pill
+
+### Changed
+- Body type is 1.125rem with a 1.72 line-height, and headings, tables, code, and nav chrome are larger
+
+### Fixed
+- Inline shields stay on the text line instead of stacking as block images
+- Heading permalinks no longer draw a hash next to the link icon
+- Folded code summaries no longer show a second disclosure triangle
+- Site-services footer nav uses the full-width attribution row
+
+## [0.3.0] - 2026-12-18
+
+### Added
+- WCAG 2.2 AA text and ink tokens for the fog-over-fen light and dark surfaces
+- On-this-page TOC (`#doxyyoda-toc`) with scroll-spy when a page has at least two section headings
+- Mobile section drawer (`#sidebarToggle`, `#doxyyoda-sidebar-backdrop`) with Escape, backdrop, in-nav link dismiss, a close above 900px, and a Tab trap
+- Search keys in `src/js/search_keys.js`: `/` and Cmd/Ctrl+K focus `#MSearchField`; Escape closes an open search result or blurs `#MSearchBox`
+- Heading permalink buttons and `.table-scroll` regions for markdown, dox, and field tables
+- Consumer slots `doxyyoda:head-extra` and `doxyyoda:title-links`
+- Inline SVG icons for the theme toggle, copy button, section menu, and heading links
+
+### Changed
+- Doxygen home links use `https://www.doxygen.nl/index.html`
+- Layout file comment tracks Doxygen 1.18.0
+- Context7 description describes the HTML/CSS theme for Doxygen 1.17+
+
+### Fixed
+- Migration guide: the theme does not build on stock `doxygen.css`; the header loads `tabs.css` and `HTML_EXTRA_STYLESHEET`
+- Note that `OPTIMIZE_FOR_FORTRAN = YES` labels the `namespaces` tab "Modules"
+
 ## [0.2.3] - 2026-12-17
 
 ### Added
@@ -54,7 +89,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Footer attribution uses themed `.doxyyoda-attrib` classes instead of inline styles
 - SCSS coverage for modern Doxygen structures: `.textblock`, `.compoundTemplParams`, `div.dynheader` / `div.dyncontent`, `div.classindex`, `table.doxtable`, sticky-header `:target` scroll margin, `prefers-reduced-motion`
 - pixi Doxygen floor is `>=1.17`
-- Consumer docs and examples pin the current release from `version.txt` (action `@v…`, tarball paths)
+- Consumer docs and examples pin the current release from `version.txt` (action `@v...`, tarball paths)
 
 ### Fixed
 - Drop Doxygen `clipboard.js` so each fragment has one themed `.copy-btn`; copy excludes the button label
@@ -137,7 +172,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - MathJax 3 support in header
 - Basic project structure and README
 
-[Unreleased]: https://github.com/HaoZeke/doxyYoda/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/HaoZeke/doxyYoda/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/HaoZeke/doxyYoda/compare/v0.3.0...v0.3.1
+[0.3.0]: https://github.com/HaoZeke/doxyYoda/compare/v0.2.3...v0.3.0
+[0.2.3]: https://github.com/HaoZeke/doxyYoda/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/HaoZeke/doxyYoda/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/HaoZeke/doxyYoda/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/HaoZeke/doxyYoda/compare/v0.1.3...v0.2.0

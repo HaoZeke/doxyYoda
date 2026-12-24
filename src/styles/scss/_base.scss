@@ -13,12 +13,32 @@ html {
   text-size-adjust: 100%;
 }
 
+:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
 img,
 svg,
 video,
 canvas {
   display: block;
   max-width: 100%;
+  height: auto;
+}
+
+// README shields and badge rows are inline. The block rule above is for
+// standalone figures only; these contexts stay on the text line.
+:is(p, li, td, th, dd, h1, h2, h3, h4, h5, h6, a, .title) :is(img, svg) {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.headertitle .title :is(img, svg),
+.doxyyoda-badges :is(img, svg),
+nav[aria-label="Site services"] :is(img, svg) {
+  display: inline-block;
+  vertical-align: middle;
 }
 
 // Selection styling
