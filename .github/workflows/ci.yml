@@ -31,6 +31,14 @@ jobs:
       - name: Build demo
         run: pixi run demo
 
+      - name: Follow the demo path to the Circle class
+        working-directory: demo/build/html
+        run: |
+          grep -Fq 'href="topics.html"' index.html
+          grep -Fq 'href="group__shapes.html"' topics.html
+          grep -Fq 'href="classgeometry_1_1Circle.html"' group__shapes.html
+          test -s classgeometry_1_1Circle.html
+
       - name: Verify HTML is balanced
         run: |
           python3 -c "
