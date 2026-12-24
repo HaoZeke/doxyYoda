@@ -27,7 +27,7 @@ test = { cmd = "python tests/test_theme_contracts.py", description = "Run theme 
 watch = { cmd = "sass --watch src/styles/scss/main.scss:src/styles/doxyYoda.css", description = "Watch SCSS and recompile on change" }
 
 # ---------- Demo ----------
-demo = { cmd = "doxygen demo/Doxyfile", depends-on = ["compile"], description = "Build demo documentation site" }
+demo = { cmd = "doxygen demo/Doxyfile && python demo/readers.py", depends-on = ["compile"], description = "Build demo documentation site" }
 serve = { cmd = "python -m http.server 8000 -d demo/build/html", depends-on = ["demo"], description = "Serve demo site on localhost:8000" }
 
 # ---------- Release ----------
