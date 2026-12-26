@@ -1,0 +1,17 @@
+// The search field shares the last row with as many tabs as fit.
+@media (max-width: 900px) {
+  .grid-contents,
+  .grid-contents:has(> #side-nav) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 768px) and (max-width: 900px) {
+  #main-nav ul.sm-dox {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 360px) {
+  #MSearchBox #MSearchField {
+    width: 8rem;
+  }
+}
