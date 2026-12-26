@@ -1,5 +1,8 @@
 // The search field shares the last row with as many tabs as fit.
 @media (max-width: 900px) {
+  .headertitle .title {
+    overflow-wrap: anywhere;
+  }
   .grid-contents,
   .grid-contents:has(> #side-nav) {
     grid-template-columns: minmax(0, 1fr);
