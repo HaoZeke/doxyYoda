@@ -10,6 +10,7 @@ SITE = DEMO / "build" / "html"
 TRACKER = '<script defer src="https://antics-api.turtletech.us/antics.js"></script>'
 READER = '<script defer src="https://snapper.turtletech.us/sembr.js"></script>'
 ATTRIBUTION = '<div class="doxyyoda-attrib"'
+CONTENT_END = "</div><!-- doc-content -->"
 REDIRECT = re.compile(r"""http-equiv=["']?refresh\b""", re.I)
 
 
@@ -23,13 +24,14 @@ def main() -> None:
         text = page.read_text(encoding="utf-8")
         if REDIRECT.search(text) or TRACKER not in text:
             continue
-        for marker in (TRACKER, READER, ATTRIBUTION):
+        for marker in (TRACKER, READER, ATTRIBUTION, CONTENT_END):
             if text.count(marker) != 1:
                 raise ValueError(f"unexpected theme structure in {page}")
         base = Path(os.path.relpath(assets, page.parent)).as_posix()
         controls = footer.replace("@badges@", base)
         text = text.replace(TRACKER, head).replace(READER, "")
-        text = text.replace(ATTRIBUTION, controls + ATTRIBUTION)
+        # A direct child of the outer grid can land behind the sticky tree.
+        text = text.replace(CONTENT_END, controls + CONTENT_END)
         page.write_text(text, encoding="utf-8")
         pages += 1
     if not pages:
