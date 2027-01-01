@@ -1,6 +1,6 @@
 [workspace]
 name = "doxyYoda"
-version = "0.3.1"
+version = "0.4.0"
 description = "A modern Doxygen theme — CSS Grid, fog-over-fen, dark mode, foldable code"
 authors = ["Rohit Goswami <rog32@hi.is>"]
 license = "Apache-2.0"
@@ -38,6 +38,8 @@ release = { cmd = """
   cp version.txt doxyYoda && \
   cp -r src/html doxyYoda && \
   cp -r src/xml doxyYoda && \
+  cp -r src/styles/fonts doxyYoda/fonts && \
+  cp -r src/styles/fonts doxyYoda/css/fonts && \
   sass --style=compressed --no-source-map src/styles/scss/main.scss doxyYoda/css/doxyYoda.min.css && \
   echo "Apache 2 licensed Doxygen theme by Rohit Goswami <https://rgoswami.me>.\nSee: https://github.com/HaoZeke/doxyYoda for details" > doxyYoda/README && \
   tar -czf "doxyYoda_$version.tar.gz" doxyYoda && \

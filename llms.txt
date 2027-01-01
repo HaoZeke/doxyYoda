@@ -1,9 +1,11 @@
 # doxyYoda
 
-> Responsive modern Doxygen theme matching the Shibuya Sphinx aesthetic for C, C++, and Fortran scientific libraries.
+> Modern CSS Grid and Sass Doxygen 1.17+ theme with fog-over-fen light/dark tokens, self-hosted Atkinson Hyperlegible Next and JetBrains Mono WOFF2 fonts, and embedded read-only WebMCP tools.
 
 ## Docs
 
 - [Demo Site](https://doxyyoda.rgoswami.me/)
 - [GitHub Repository](https://github.com/HaoZeke/doxyYoda)
 - [Full Reference](https://doxyyoda.rgoswami.me/llms-full.txt)
+- [Agent Skills Index](https://doxyyoda.rgoswami.me/.well-known/agent-skills/index.json)
+- [Security Policy](https://doxyyoda.rgoswami.me/.well-known/security.txt)

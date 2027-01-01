@@ -37,10 +37,11 @@ $media-size-phone: "(max-width: 684px)";
 $media-size-tablet: "(max-width: 900px)";
 
 /* Typography */
-$serif: Vollkorn, Palatino, Book Antiqua, serif;
-$sans-serif: "PT Sans", -apple-system, BlinkMacSystemFont, "Roboto", "Segoe UI",
-  Helvetica, Arial, sans-serif;
-$mono: "Cascadia Code", Hack, Consolas, Monaco, "Ubuntu Mono", Menlo, Consolas, monospace;
+$serif: "Atkinson Hyperlegible Next", Georgia, serif;
+$sans-serif: "Atkinson Hyperlegible Next", -apple-system, BlinkMacSystemFont,
+  "Segoe UI", Helvetica, Arial, sans-serif;
+$mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+  monospace;
 $browser-context: 20px;
 
 // Responsive Types

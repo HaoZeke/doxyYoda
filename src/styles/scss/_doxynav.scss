@@ -548,7 +548,7 @@ ul.sm-dox {
 // --- On this page (right-hand TOC appended to #doc-content) ---
 #doxyyoda-toc {
   display: none;
-  font-family: "Source Sans 3", "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
   font-size: 0.875rem;
   line-height: 1.45;
   background: var(--toc-bg);

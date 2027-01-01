@@ -4,10 +4,6 @@
  * FONT FAMILY & WEIGHTS
  **/
 
-$fontUrl: str-replace($font, " ", "+");
-
-@import url("https://fonts.googleapis.com/css?family=#{$fontUrl}:#{$normal},#{$bold},#{$extra-bold}");
-
 html {
   font-size: $base-text-xs;
 
