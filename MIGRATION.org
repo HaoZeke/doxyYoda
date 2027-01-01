@@ -102,4 +102,4 @@ If you are migrating from [[https://github.com/jothepro/doxygen-awesome-css][dox
 - *Fortran*: with =OPTIMIZE_FOR_FORTRAN = YES=, Doxygen labels the =namespaces= tab "Modules". =src/xml/doxyYoda.xml= still declares that tab as =type="namespaces"=.
 - *Doxygen version*: doxyYoda requires Doxygen >= 1.17 (templates tested with 1.18.0). Check with =doxygen --version=.
 - *Tree view*: =GENERATE_TREEVIEW = YES= uses a CSS Grid sidebar. Keep =FULL_SIDEBAR = NO=.
-- *Font loading*: doxyYoda loads fonts from Google Fonts and Hack via CDN. If your documentation is served in an environment without internet access, fonts will fall back to system defaults.
+- *Font loading*: doxyYoda ships self-hosted Atkinson Hyperlegible Next and JetBrains Mono WOFF2 files under =doxyYoda/fonts/= (and =src/styles/fonts/=). Copy that =fonts/= directory into your Doxygen HTML output root (or pass the =.woff2= files via =HTML_EXTRA_FILES=) so pages render the bundled typefaces offline with zero third-party font CDN requests.

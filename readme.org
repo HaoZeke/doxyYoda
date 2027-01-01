@@ -38,12 +38,12 @@ Honestly, nothing captures C++ like Doxygen. Nothing. So inspite of the weird JS
 - *Search shortcut* -- =/= or Cmd/Ctrl+K focuses the search field (=src/js/search_keys.js=); Escape closes the results
 - *Inline SVG icons* -- theme toggle, copy button, section menu, and heading links
 - *Consumer slots* -- =doxyyoda:head-extra= after the viewport meta and =doxyyoda:title-links= in the title bar
+- *Self-hosted variable fonts* -- SIL OFL-1.1 WOFF2 files in =src/styles/fonts/= with zero third-party font CDN requests
+- *WebMCP read-only tools* -- embedded =src/js/webmcp.js= registers page overview, navigation listing, and section outline tools with =pagehide= teardown
 
 *** Typography
-- Body: [[https://fonts.google.com/specimen/Source+Serif+4][Source Serif 4]]
-- Headings: [[https://fonts.google.com/specimen/Fraunces][Fraunces]]
-- UI: [[https://fonts.google.com/specimen/Source+Sans+3][Source Sans 3]]
-- Code: [[https://sourcefoundry.org/hack/][Hack]]
+- Body, headings, and UI: Atkinson Hyperlegible Next (self-hosted WOFF2, OFL-1.1)
+- Code: JetBrains Mono (self-hosted WOFF2, OFL-1.1)
 
 ** Quick Start
 
@@ -86,13 +86,14 @@ renders literally and is emitted even when the option is NO. Doxygen
 "Dynamic sections"; the =selectBlocks= list in =src/htmlgen.cpp=, absent
 from 1.16.1).
 
-Fonts are not a pixi copy step. =src/styles/scss/_fonts.scss= is two remote
-imports: Fraunces, Source Sans 3, and Source Serif 4 from Google Fonts, and
-Hack from jsDelivr. Those =@import= rules exist only after
+Self-hosted WOFF2 fonts live in =src/styles/fonts/= (Atkinson Hyperlegible Next
+and JetBrains Mono under SIL OFL-1.1) and are wired through =@font-face= rules
+in =src/styles/scss/_fonts.scss=. Those rules exist only after
 =sass src/styles/scss/main.scss src/styles/doxyYoda.css=. The CSS is
 gitignored. =pixi run demo= compiles it because =demo= depends on
-=compile=, and =pixi run serve= depends on =demo=. A bare
-=doxygen demo/Doxyfile= logs
+=compile=, runs =demo/readers.py= to copy =src/styles/fonts/= and
+=demo/.well-known/= into =demo/build/html/=, and =pixi run serve= depends on
+=demo=. A bare =doxygen demo/Doxyfile= logs
 "error: Style sheet 'src/styles/doxyYoda.css' specified by =HTML_EXTRA_STYLESHEET= does not exist!"
 and keeps writing HTML without that sheet, so the pages have neither the
 theme layout nor those fonts. Compiling the sheet and running Doxygen 1.17
@@ -112,16 +113,17 @@ pair in the current URL on every origin, and that query then wins over
 =localStorage=. When =getItem= works, =http:= and =https:= keep the choice
 in =localStorage= and leave links alone.
 
-The release tarball copies =src/html= and =src/xml=. =compile= is
+The release tarball copies =src/html=, =src/xml=, and =src/styles/fonts= (into
+both =doxyYoda/fonts= and =doxyYoda/css/fonts=). =compile= is
 =sass src/styles/scss/main.scss src/styles/doxyYoda.css=. =demo= depends on
-=compile= and then runs =doxygen demo/Doxyfile=. =serve= depends on =demo=
-and then runs =python -m http.server 8000 -d demo/build/html=. The font
-faces are the =@import= rules in =src/styles/scss/_fonts.scss= (Fraunces,
-Source Sans 3, Source Serif 4, Hack) and they appear only in that compiled
-sheet. Doxygen 1.9.1 is unsupported; the floor stays 1.17. A bare
-=doxygen demo/Doxyfile= still builds, and its input filter
-=demo/check_assets.py= prints a note naming the missing sheet and the
-=sass= command above when =src/styles/doxyYoda.css= is not there.
+=compile= and then runs =doxygen demo/Doxyfile && python demo/readers.py=.
+=serve= depends on =demo= and then runs
+=python -m http.server 8000 -d demo/build/html=. The font faces are self-hosted
+=@font-face= rules in =src/styles/scss/_fonts.scss= (Atkinson Hyperlegible Next
+and JetBrains Mono) and they appear in that compiled sheet. Doxygen 1.9.1 is
+unsupported; the floor stays 1.17. A bare =doxygen demo/Doxyfile= still builds,
+and its input filter =demo/check_assets.py= prints a note naming the missing
+sheet and the =sass= command above when =src/styles/doxyYoda.css= is not there.
 
 *** Manual
 #+begin_src bash
@@ -179,8 +181,9 @@ This downloads the release tarball into =doxyYoda/= and (optionally) fetches the
 | =path=                 | Path to doxyYoda directory    |
 | =header=               | Path to =header.html=         |
 | =footer=               | Path to =footer.html=         |
-| =stylesheet=           | Path to =doxyYoda.min.css=    |
-| =layout=               | Path to =doxyYoda.xml=        |
+| =stylesheet=           | Path to =doxyYoda.min.css=            |
+| =fonts=                | Path to self-hosted WOFF2 =fonts/=    |
+| =layout=               | Path to =doxyYoda.xml=                |
 | =cppreference-tag-file= | Path to cppreference tag file |
 
 **** Full example
@@ -222,7 +225,7 @@ src/styles/scss/
 |-- main.scss          # Entry point
 |-- _variables.scss    # CSS custom properties (light + dark mode)
 |-- _base.scss         # Reset and global styles
-|-- _fonts.scss        # Font imports (CDN)
+|-- _fonts.scss        # Self-hosted @font-face declarations
 |-- _colors.scss       # Color application
 |-- _layout.scss       # CSS Grid layout
 |-- _typography.scss   # Headings, links, member docs

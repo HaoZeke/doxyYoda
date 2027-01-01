@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "doxyyoda-theme",
+      "type": "skill-md",
+      "description": "Integrate, customize, and verify the doxyYoda CSS Grid Doxygen 1.17+ theme with self-hosted Atkinson Hyperlegible Next and JetBrains Mono fonts, fog-over-fen light/dark tokens, and read-only WebMCP tools.",
+      "url": "/.well-known/agent-skills/doxyyoda-theme/SKILL.md",
+      "digest": "sha256:2191357a86355322e8e1e4c4c32d8b3f9a51ba8688d2e43942ad5ebc4fe40bee"
+    }
+  ]
+}

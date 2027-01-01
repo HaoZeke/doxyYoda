@@ -6,8 +6,9 @@
 # leaves $darkmode $mermaidjs $langISO $projecticon literal, does not
 # emit codefolding.js, and does not honor this header's BEGIN/END blocks
 # or the current LAYOUT_FILE.
-# Compile src/styles/doxyYoda.css (sass) before doxygen. Fonts are @import
-# rules inside that sheet, not files copied or downloaded by pixi.
+# Compile src/styles/doxyYoda.css (sass) before doxygen. Self-hosted WOFF2
+# fonts live in src/styles/fonts/ and are loaded via @font-face rules in that
+# sheet (copied into demo/build/html/fonts/ by demo/readers.py).
 # The input filter prints a note when that sheet is missing.
 # Preview with: python -m http.server 8000 -d demo/build/html
 # file:// ignores localStorage. After a click, file:// (and http/https

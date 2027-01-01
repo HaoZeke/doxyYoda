@@ -1,0 +1,16 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Contact: mailto:rog32@hi.is
+Contact: https://github.com/HaoZeke/doxyYoda/security/advisories/new
+Canonical: https://doxyyoda.rgoswami.me/.well-known/security.txt
+Expires: 2027-12-31T23:59:59Z
+Preferred-Languages: en
+
+-----BEGIN PGP SIGNATURE-----
+
+iHUEARYKAB0WIQTLWnIjE7Jxfx+YNxaG0nKo6W94UwUCazcN7QAKCRCG0nKo6W94
+U83RAP45WGGNwLB7ufJ4oxvxvsEqUAhQ0pA4iPcWmhg0t55cDwEAgWAtNme1LmG9
+iQITRgZ+1Q93TmINsnlm8XynEZR9Fws=
+=1DPe
+-----END PGP SIGNATURE-----

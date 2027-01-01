@@ -235,11 +235,8 @@ MATHJAX_VERSION        = MathJax_3
 
 @subsection ft_lists_unordered Unordered
 
-- <b>Source Serif 4</b> — body copy (Google Fonts)
-- <b>Fraunces</b> — headings (Google Fonts)
-- <b>Source Sans 3</b> — UI and navigation (Google Fonts)
-- <b>Hack</b> — monospaced code (jsDelivr CDN)
-- <b>Vollkorn</b> — serif fallback (Google Fonts)
+- <b>Atkinson Hyperlegible Next</b> — body copy, headings, and UI (self-hosted WOFF2, OFL-1.1)
+- <b>JetBrains Mono</b> — monospaced code (self-hosted WOFF2, OFL-1.1)
 
 @subsection ft_lists_nested Nested
 
@@ -260,7 +257,7 @@ MATHJAX_VERSION        = MathJax_3
 @subsection ft_typo_headings Heading Levels
 
 The following heading levels are available. In doxyYoda, headings use the
-<b>Maiden Orange</b> display font:
+self-hosted <b>Atkinson Hyperlegible Next</b> variable typeface:
 
 - `@section` produces an `<h2>`
 - `@subsection` produces an `<h3>`

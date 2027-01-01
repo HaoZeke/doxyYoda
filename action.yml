@@ -35,6 +35,9 @@ outputs:
   stylesheet:
     description: "Path to doxyYoda.min.css"
     value: ${{ steps.setup.outputs.stylesheet }}
+  fonts:
+    description: "Path to self-hosted WOFF2 fonts directory"
+    value: ${{ steps.setup.outputs.fonts }}
   layout:
     description: "Path to doxyYoda.xml layout file"
     value: ${{ steps.setup.outputs.layout }}
@@ -63,6 +66,7 @@ runs:
         echo "header=${dest}/html/header.html" >> "$GITHUB_OUTPUT"
         echo "footer=${dest}/html/footer.html" >> "$GITHUB_OUTPUT"
         echo "stylesheet=${dest}/css/doxyYoda.min.css" >> "$GITHUB_OUTPUT"
+        echo "fonts=${dest}/fonts" >> "$GITHUB_OUTPUT"
         echo "layout=${dest}/xml/doxyYoda.xml" >> "$GITHUB_OUTPUT"
 
     - name: Download cppreference tag file

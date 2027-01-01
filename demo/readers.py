@@ -8,6 +8,7 @@ import shutil
 from pathlib import Path
 
 DEMO = Path(__file__).resolve().parent
+ROOT = DEMO.parent
 SITE = DEMO / "build" / "html"
 BASE_URL = "https://doxyyoda.rgoswami.me/"
 SITE_NAME = "doxyYoda"
@@ -70,6 +71,8 @@ def _seo_head(rel: str, title: str, desc: str) -> str:
     lines = [
         f'<meta name="description" content="{e_desc}">',
         f'<link rel="canonical" href="{e_url}">',
+        '<link rel="alternate" type="text/markdown" href="/llms.txt">',
+        '<link rel="service-doc" type="application/json" href="/.well-known/agent-skills/index.json">',
         '<meta property="og:type" content="website">',
         f'<meta property="og:site_name" content="{SITE_NAME}">',
         f'<meta property="og:title" content="{e_title}">',
@@ -131,6 +134,13 @@ def main() -> None:
     footer = (DEMO / "reader-controls.html").read_text(encoding="utf-8")
     assets = SITE / "badges"
     shutil.copytree(DEMO / "badges", assets, dirs_exist_ok=True)
+    fonts_src = ROOT / "src" / "styles" / "fonts"
+    if fonts_src.is_dir():
+        shutil.copytree(fonts_src, SITE / "fonts", dirs_exist_ok=True)
+    well_known_src = DEMO / ".well-known"
+    if well_known_src.is_dir():
+        shutil.copytree(well_known_src, SITE / ".well-known", dirs_exist_ok=True)
+    (SITE / ".nojekyll").write_text("", encoding="utf-8")
     og_src = DEMO / "og-card.png"
     if og_src.is_file():
         shutil.copy2(og_src, SITE / "og-card.png")
