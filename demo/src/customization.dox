@@ -88,7 +88,11 @@ HTML_EXTRA_STYLESHEET  = path/to/doxyYoda/src/styles/doxyYoda.css \
 
 @section cust_fonts Custom Fonts
 
-Fonts are loaded via CDN in `_fonts.scss`. To change them:
+Self-hosted Atkinson Hyperlegible Next and JetBrains Mono WOFF2 files ship in
+`src/styles/fonts/` (and `doxyYoda/fonts/` in release tarballs) and are declared
+via `@font-face` rules in `_fonts.scss`. Copy `fonts/` into your generated HTML
+output directory so browsers resolve `./fonts/*.woff2` without third-party CDNs.
+To override the font stack:
 
 @subsection cust_fonts_css CSS Override (Easiest)
 
@@ -104,16 +108,15 @@ Add to your override stylesheet:
 
 @subsection cust_fonts_scss SCSS Modification
 
-Edit `src/styles/scss/_fonts.scss` to change the Google Fonts import URL,
-then update the font stack variables in `_variables.scss`:
+Replace or add `@font-face` rules in `src/styles/scss/_fonts.scss` pointing at
+local WOFF2 files under `src/styles/fonts/`, then update the font stack variables
+in `_variables.scss`:
 
 @code{.scss}
-// _fonts.scss
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
-
 // _variables.scss
 :root {
-    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: "Atkinson Hyperlegible Next", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 @endcode
 

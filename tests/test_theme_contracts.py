@@ -6,6 +6,7 @@ These tests drive real repo files (not reimplemented fixtures). Run from repo ro
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
@@ -20,8 +21,10 @@ FOOTER = ROOT / "src" / "html" / "footer.html"
 VERSION = (ROOT / "version.txt").read_text(encoding="utf-8").strip()
 THEME_PREF_JS = ROOT / "src" / "js" / "theme_pref.js"
 SEARCH_KEYS_JS = ROOT / "src" / "js" / "search_keys.js"
+WEBMCP_JS = ROOT / "src" / "js" / "webmcp.js"
 VARIABLES_SCSS = ROOT / "src" / "styles" / "scss" / "_variables.scss"
 SCSS_ROOT = ROOT / "src" / "styles" / "scss"
+FONTS_DIR = ROOT / "src" / "styles" / "fonts"
 
 _VAR_REF = re.compile(r"var\(\s*(--[A-Za-z0-9_-]+)\s*\)")
 _HEX_VALUE = re.compile(r"#[0-9a-fA-F]{3,8}")
@@ -715,11 +718,30 @@ def test_layout_unwraps_doxygen_container():
 
 def test_fonts_are_fog_over_fen():
     fonts = (ROOT / "src" / "styles" / "scss" / "_fonts.scss").read_text(encoding="utf-8")
-    assert "Fraunces" in fonts
-    assert "Source+Serif+4" in fonts
-    assert "Source+Sans+3" in fonts
+    assert "@font-face" in fonts
+    assert "Atkinson Hyperlegible Next" in fonts
+    assert "JetBrains Mono" in fonts
+    all_scss = "\n".join(
+        path.read_text(encoding="utf-8") for path in sorted(SCSS_ROOT.rglob("*.scss"))
+    )
+    assert "fonts.googleapis.com" not in all_scss
+    assert "fonts.gstatic.com" not in all_scss
+    assert "cdn.jsdelivr.net" not in all_scss
+    expected_fonts = (
+        "atkinson-hyperlegible-next-latin-wght-normal.woff2",
+        "atkinson-hyperlegible-next-latin-ext-wght-normal.woff2",
+        "atkinson-hyperlegible-next-latin-wght-italic.woff2",
+        "atkinson-hyperlegible-next-latin-ext-wght-italic.woff2",
+        "jetbrains-mono-latin-wght-normal.woff2",
+        "jetbrains-mono-latin-ext-wght-normal.woff2",
+        "OFL-atkinson-hyperlegible-next.txt",
+        "OFL-jetbrains-mono.txt",
+    )
+    for fname in expected_fonts:
+        assert (FONTS_DIR / fname).is_file(), f"missing self-hosted font asset: {fname}"
     vars_scss = (ROOT / "src" / "styles" / "scss" / "_variables.scss").read_text(encoding="utf-8")
-    assert "Fraunces" in vars_scss
+    assert "Atkinson Hyperlegible Next" in vars_scss
+    assert "JetBrains Mono" in vars_scss
     assert "--accent-ember" in vars_scss
 
 
@@ -1704,6 +1726,124 @@ def test_v031_header_loads_snapper_sembr():
     """Snapper sembr.js is deferred in header.html so footer .sembr-toggle works."""
     header = HEADER.read_text(encoding="utf-8")
     assert '<script defer src="https://snapper.turtletech.us/sembr.js"></script>' in header
+
+
+def test_header_declares_color_scheme_and_embeds_webmcp():
+    """header.html declares color-scheme and embeds src/js/webmcp.js verbatim."""
+    header = HEADER.read_text(encoding="utf-8").replace("\r\n", "\n")
+    assert '<meta name="color-scheme" content="light dark"/>' in header
+    assert WEBMCP_JS.is_file(), WEBMCP_JS
+    js = WEBMCP_JS.read_text(encoding="utf-8").replace("\r\n", "\n").strip()
+    assert js in header, "header.html must embed src/js/webmcp.js verbatim"
+    script = f"""
+const m = require({WEBMCP_JS.as_posix()!r});
+const assert = (c, msg) => {{ if (!c) {{ console.error(msg); process.exit(1); }} }};
+const registered = [];
+const unregistered = [];
+let pagehideHandler = null;
+const doc = {{
+  title: "doxyYoda: Geometry",
+  querySelector(sel) {{
+    if (sel.indexOf('meta[name="description"]') !== -1) {{
+      return {{ getAttribute: () => "Modern CSS Grid theme" }};
+    }}
+    if (sel.indexOf('link[rel="canonical"]') !== -1) {{
+      return {{ href: "https://doxyyoda.rgoswami.me/topics.html" }};
+    }}
+    if (sel.indexOf('link[rel="alternate"]') !== -1) {{
+      return {{ href: "https://doxyyoda.rgoswami.me/llms.txt" }};
+    }}
+    if (sel.indexOf('link[rel="service-doc"]') !== -1) {{
+      return {{ href: "https://doxyyoda.rgoswami.me/.well-known/agent-skills/index.json" }};
+    }}
+    return {{ textContent: "Topics" }};
+  }},
+  querySelectorAll(sel) {{
+    if (sel.indexOf("#nav-tree") !== -1) {{
+      return [
+        {{ getAttribute: () => "topics.html", textContent: "Topics" }},
+        {{ getAttribute: () => "https://external.example/", textContent: "External" }},
+        {{ getAttribute: () => "#local", textContent: "Hash" }},
+      ];
+    }}
+    return [
+      {{ id: "sec1", tagName: "H2", textContent: "Overview" }},
+    ];
+  }},
+}};
+const loc = {{ href: "https://doxyyoda.rgoswami.me/topics.html", origin: "https://doxyyoda.rgoswami.me" }};
+const nav = {{
+  modelContext: {{
+    registerTool(tool, opts) {{
+      registered.push({{ tool, opts }});
+      return () => unregistered.push(tool.name);
+    }},
+  }},
+}};
+const win = {{
+  addEventListener(type, fn) {{
+    if (type === "pagehide") pagehideHandler = fn;
+  }},
+}};
+const teardown = m.registerDoxyYodaWebMcp(nav, doc, win, loc);
+assert(typeof teardown === "function", "teardown returned");
+assert(registered.length === 3, "three read-only tools registered");
+const names = registered.map((r) => r.tool.name);
+assert(names.includes("get_documentation_overview"), "overview tool");
+assert(names.includes("list_documentation_pages"), "list pages tool");
+assert(names.includes("get_current_page_sections"), "sections tool");
+assert(registered.every((r) => r.tool.annotations && r.tool.annotations.readOnlyHint === true), "read-only hints");
+const overview = registered[0].tool.execute();
+assert(overview.title === "doxyYoda: Geometry", "overview title");
+assert(overview.agent_skills.endsWith("/.well-known/agent-skills/index.json"), "agent skills url");
+const pages = registered[1].tool.execute({{ limit: 10 }});
+assert(pages.total === 1 && pages.pages[0].url === "https://doxyyoda.rgoswami.me/topics.html", "same-origin filter");
+const sections = registered[2].tool.execute();
+assert(sections.sections.length === 1 && sections.sections[0].id === "sec1", "section outline");
+assert(typeof pagehideHandler === "function", "pagehide wired");
+pagehideHandler();
+assert(unregistered.length === 3, "teardown unregisters all tools");
+console.log("webmcp ok");
+"""
+    r = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "webmcp ok" in r.stdout
+
+
+def test_demo_discovery_and_security_artifacts():
+    """Demo ships robots Content-Signal, Agent Skills v0.2.0 with SHA-256, and signed security.txt."""
+    robots = (ROOT / "demo" / "robots.txt").read_text(encoding="utf-8")
+    assert "Content-Signal:" in robots
+    assert "Sitemap: https://doxyyoda.rgoswami.me/sitemap.xml" in robots
+
+    idx_path = ROOT / "demo" / ".well-known" / "agent-skills" / "index.json"
+    assert idx_path.is_file(), idx_path
+    idx = json.loads(idx_path.read_text(encoding="utf-8"))
+    assert idx["$schema"] == "https://schemas.agentskills.io/discovery/0.2.0/schema.json"
+    assert idx["skills"], "skills list empty"
+    skill = idx["skills"][0]
+    assert skill["type"] == "skill-md"
+    skill_md = ROOT / "demo" / skill["url"].lstrip("/")
+    assert skill_md.is_file(), skill_md
+    digest = "sha256:" + hashlib.sha256(skill_md.read_bytes()).hexdigest()
+    assert skill["digest"] == digest, f"digest mismatch: {skill['digest']} != {digest}"
+
+    sec_path = ROOT / "demo" / ".well-known" / "security.txt"
+    assert sec_path.is_file(), sec_path
+    sec = sec_path.read_text(encoding="utf-8")
+    assert "-----BEGIN PGP SIGNED MESSAGE-----" in sec
+    assert "Hash: SHA512" in sec
+    assert "-----BEGIN PGP SIGNATURE-----" in sec
+    assert "Canonical: https://doxyyoda.rgoswami.me/.well-known/security.txt" in sec
+    assert "Expires:" in sec
+
+
+def test_release_and_action_expose_self_hosted_fonts():
+    """Release tarball and GitHub Action expose bundled WOFF2 fonts."""
+    pixi = (ROOT / "pixi.toml").read_text(encoding="utf-8")
+    assert "cp -r src/styles/fonts doxyYoda/fonts" in pixi
+    action = (ROOT / "action.yml").read_text(encoding="utf-8")
+    assert "fonts=${dest}/fonts" in action
 
 
 if __name__ == "__main__":

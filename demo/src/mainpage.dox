@@ -148,16 +148,12 @@ See the @ref customization_page "Customization Guide" for detailed instructions.
 
 @section typography Typography
 
-doxyYoda uses a carefully curated font stack:
+doxyYoda bundles a self-hosted SIL OFL-1.1 variable font stack with zero third-party CDN requests:
 
 | Role | Font | Source |
 |------|------|--------|
-| Body text | <b>Source Serif 4</b> | Google Fonts |
-| Headings | <b>Fraunces</b> | Google Fonts |
-| UI | <b>Source Sans 3</b> | Google Fonts |
-| Code | <b>Hack</b> | jsDelivr CDN |
-
-All fonts are loaded via CDN — no local installation needed.
+| Body, headings, UI | <b>Atkinson Hyperlegible Next</b> | Self-hosted WOFF2 (`src/styles/fonts/`) |
+| Code | <b>JetBrains Mono</b> | Self-hosted WOFF2 (`src/styles/fonts/`) |
 
 @section architecture SCSS Architecture
 
@@ -166,7 +162,7 @@ src/styles/scss/
 +-- main.scss          # Entry point (@use imports)
 +-- _variables.scss    # CSS custom properties (light + dark)
 +-- _base.scss         # Reset and global styles
-+-- _fonts.scss        # Font imports (CDN)
++-- _fonts.scss        # Self-hosted @font-face declarations
 +-- _colors.scss       # Color application
 +-- _layout.scss       # CSS Grid (rgoswami.me pattern)
 +-- _typography.scss   # Headings, links, member docs

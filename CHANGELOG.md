@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-31
+
+### Added
+- Self-hosted SIL OFL-1.1 variable WOFF2 fonts (`Atkinson Hyperlegible Next` and `JetBrains Mono`) under `src/styles/fonts/` and release tarball `doxyYoda/fonts/` + `doxyYoda/css/fonts/`, plus `fonts` output in `action.yml`
+- `<meta name="color-scheme" content="light dark"/>` in `src/html/header.html`
+- Embedded W3C WebMCP read-only tools (`src/js/webmcp.js`: `get_documentation_overview`, `list_documentation_pages`, `get_current_page_sections`) with `AbortController` and `pagehide` teardown
+- Demo discovery and security artifacts: `demo/.well-known/agent-skills/index.json` (v0.2.0 with SHA-256 digest), `demo/.well-known/agent-skills/doxyyoda-theme/SKILL.md`, OpenPGP SHA512 clearsigned `demo/.well-known/security.txt`, `.nojekyll`, and `llms.txt` / `service-doc` `<link>` tags
+
+### Changed
+- Replaced Google Fonts and jsDelivr Hack `@import` URLs with self-hosted `@font-face` declarations with zero third-party font CDN requests
+
 ## [0.3.1] - 2026-12-18
 
 ### Added
@@ -172,7 +183,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - MathJax 3 support in header
 - Basic project structure and README
 
-[Unreleased]: https://github.com/HaoZeke/doxyYoda/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/HaoZeke/doxyYoda/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/HaoZeke/doxyYoda/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/HaoZeke/doxyYoda/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/HaoZeke/doxyYoda/compare/v0.2.3...v0.3.0
 [0.2.3]: https://github.com/HaoZeke/doxyYoda/compare/v0.2.2...v0.2.3

@@ -2,10 +2,11 @@
 """Doxygen input filter: pass source through, and note a missing theme sheet.
 
 pixi run demo depends on compile, which writes src/styles/doxyYoda.css.
-A bare `doxygen demo/Doxyfile` does not. Fonts are @import rules inside that
-sheet, not files pixi downloads. Doxygen runs this filter once per input
-file, each time under a new shell. The note is printed once per doxygen
-process and the demo/build output directory.
+A bare `doxygen demo/Doxyfile` does not. Self-hosted WOFF2 fonts live in
+src/styles/fonts/ and are referenced by @font-face rules inside that compiled
+sheet. Doxygen runs this filter once per input file, each time under a new
+shell. The note is printed once per doxygen process and the demo/build output
+directory.
 """
 
 from __future__ import annotations
@@ -23,9 +24,9 @@ OUT = (ROOT / "demo" / "build").resolve()
 SHELLS = {"sh", "bash", "dash", "zsh", "ksh", "ash"}
 NOTE = """\
 doxyYoda: missing src/styles/doxyYoda.css
-The theme layout and fonts are not a pixi copy or download step.
-src/styles/scss/_fonts.scss only @imports Fraunces, Source Sans 3,
-Source Serif 4, and Hack, and those rules exist only after Sass runs.
+The theme stylesheet must be compiled from SCSS before Doxygen runs.
+src/styles/scss/_fonts.scss declares self-hosted @font-face rules for
+Atkinson Hyperlegible Next and JetBrains Mono from src/styles/fonts/.
 Doxygen 1.9.1 is unsupported. Use Doxygen 1.17 or newer, then:
   sass src/styles/scss/main.scss src/styles/doxyYoda.css
   doxygen demo/Doxyfile

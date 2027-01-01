@@ -1,7 +1,18 @@
-# doxyYoda — Full Reference Summary
+# doxyYoda -- Full Reference Summary
 
-doxyYoda provides SCSS/CSS and JavaScript theme assets (`doxyyoda.css`, `doxyyoda-theme-toggle.js`, header/footer templates) for Doxygen HTML documentation sites matching Shibuya light/dark tokens.
+doxyYoda provides SCSS/CSS, HTML header/footer templates, XML layout, self-hosted OFL-1.1 WOFF2 fonts (`Atkinson Hyperlegible Next`, `JetBrains Mono`), and embedded JavaScript (`theme_pref.js`, `search_keys.js`, `webmcp.js`) for Doxygen 1.17+ HTML documentation sites.
+
+## Features
+
+- Fog-over-fen WCAG 2.2 AA light and dark palettes with `<meta name="color-scheme" content="light dark">`
+- Self-hosted variable WOFF2 typography under `src/styles/fonts/` (and `doxyYoda/fonts/` in release tarballs) with zero third-party font CDNs
+- Responsive CSS Grid layout with sidebar treeview (`GENERATE_TREEVIEW = YES`, `FULL_SIDEBAR = NO`), mobile drawer, scroll-spy on-this-page TOC, and keyboard search shortcuts (`/` and `Cmd/Ctrl+K`)
+- Embedded read-only W3C WebMCP tools (`get_documentation_overview`, `list_documentation_pages`, `get_current_page_sections`) with `pagehide` teardown
+- Demo discovery artifacts: `robots.txt` with `Content-Signal`, `sitemap.xml`, `llms.txt`, `llms-full.txt`, `.well-known/agent-skills/index.json` (v0.2.0 with SHA-256 digest), and OpenPGP-clearsigned `.well-known/security.txt`
 
 ## Links
+
 - Demo: https://doxyyoda.rgoswami.me/
 - Repository: https://github.com/HaoZeke/doxyYoda
+- Agent Skills: https://doxyyoda.rgoswami.me/.well-known/agent-skills/index.json
+- Security: https://doxyyoda.rgoswami.me/.well-known/security.txt
